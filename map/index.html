@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map of Edgeport</title>
+<style>
+  * { box-sizing: border-box; }
+  html { scrollbar-gutter: stable; -webkit-text-size-adjust: 100%; }
+  body { margin: 0; padding: 8px; background: #FFFFFF; color: #24303A; font: 16px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: hidden; }
+
+  /* Map */
+  #map { display: block; height: auto; background: #F3EFE4; }
+  #scroller { overflow-x: auto; overflow-y: hidden; border-radius: 12px; scrollbar-width: thin; }
+  #bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 50px; margin: 0 auto 8px; }
+  #bar h1 { margin: 0; font-size: 22px; line-height: 1.1; }
+  #bar p { margin: 2px 0 0; font-size: 14px; line-height: 1.3; color: #55606A; }
+  #bar p[hidden], #whole[hidden] { display: none; }
+  #whole { flex: none; min-height: 44px; padding: 8px 12px; border: 2px solid #24303A; border-radius: 10px; background: #FFFFFF; color: #24303A; font: inherit; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #whole:active { background: #F3EFE4; }
+  #whole:focus-visible { outline: 3px solid #B84A00; outline-offset: 2px; }
+  .building { stroke: #24303A; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .pin circle { fill: #24303A; stroke: #F3EFE4; stroke-width: 1.5; }
+  .pin text { fill: #FFFFFF; }
+  .place text { font-weight: 600; text-anchor: middle; }
+  .name { fill: #24303A; }
+  .hit { fill: transparent; stroke: none; }
+  .place { cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+  .lift, .pin { transition: transform .2s ease-out; }
+  .pin circle { transition: fill .2s; }
+  .place:focus-visible .hit { stroke: #B84A00; stroke-width: 3px; vector-effect: non-scaling-stroke; fill: rgba(255, 255, 255, .55); }
+  @media (hover: hover) { .place:hover .lift { transform: translate(0, -3px) scale(1.1); } }
+  .place.on .lift { transform: translate(0, -6px) scale(1.2); }
+  .place.on .pin circle { fill: #B84A00; }
+  #glow { opacity: 0; transition: opacity .25s; pointer-events: none; }
+  #glow.on { opacity: 1; }
+
+  /* Card */
+  #mapbox { position: relative; margin: 0 auto; }
+  #card { position: absolute; z-index: 1; box-sizing: border-box; padding: 14px; border-radius: 14px; background: #FFFFFF; border: 2px solid #24303A; box-shadow: 0 8px 22px rgba(36, 48, 58, .28); outline: none; }
+  #card[hidden] { display: none; }
+  #card.pop { animation: pop .2s ease-out; }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px); } }
+
+  #card::before { content: ""; position: absolute; width: 14px; height: 14px; background: #FFFFFF; border: solid #24303A; border-width: 0 0 2px 2px; top: calc(var(--tip, 40px) - 7px); }
+  #card[data-side="right"]::before { left: -9px; transform: rotate(45deg); }
+  #card[data-side="left"]::before { right: -9px; transform: rotate(225deg); }
+  #card[data-side="dock"]::before { display: none; }
+  .head { display: flex; align-items: center; gap: 12px; }
+  .head svg { flex: none; width: 68px; height: 60px; padding: 4px; border-radius: 10px; background: #F3EFE4; }
+  .head .where { display: block; font-size: 14px; color: #55606A; }
+  .head h2 { margin: 0; font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; }
+  #teaser { margin: 10px 0 12px; }
+  #go { display: block; min-height: 46px; padding: 11px 12px; border-radius: 10px; background: #B84A00; color: #FFFFFF; font-weight: 600; text-align: center; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+  #go:hover { background: #A04000; }
+  #go:active { background: #873600; }
+  #go:focus-visible { outline: 3px solid #24303A; outline-offset: 2px; }
+  #go[hidden], #nolink[hidden] { display: none; }
+  #nolink { margin: 0; font-size: 14px; color: #55606A; }
+  @media (prefers-reduced-motion: reduce) { .lift, .pin, .pin circle, #glow { transition: none; } #card.pop { animation: none; } }
+
+</style>
+</head>
+<body>
+<script>
+// Paste the Moodle address of each page between the quotes.
+const LINKS = {
+  1: "", 2: "", 3: "", 4: "", 5: "", 6: "",
+  7: "", 8: "", 9: "", 10: "", 11: "", 12: "",
+  13: "", 14: "", 15: "", 16: "", 17: "", 18: "",
+  19: "", 20: "", 21: "", 22: "", 23: "", 24: ""
+};
+</script>
+
+<main id="stage">
+<header id="bar">
+<div><h1>Map of Edgeport</h1><p id="hint">Choose a place to see its problem.</p></div>
+<button id="whole" type="button" hidden>Whole city</button>
+</header>
+<div id="mapbox">
+<div id="scroller">
+<svg id="map" viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Places in Edgeport">
+<defs>
+<radialGradient id="light"><stop offset="0" stop-color="#FFD54A"/><stop offset=".55" stop-color="#FFDF7A" stop-opacity=".8"/><stop offset="1" stop-color="#FFE9A8" stop-opacity="0"/></radialGradient>
+<g id="b1"><path d="M-31 -18V28M31 -18V28" fill="none"/><path d="M-35 -17L-29 -29H29L35 -17Z" fill="#F7D774"/><path d="M-17 -29L-20 -17M-6 -29L-7 -17M6 -29L7 -17M17 -29L20 -17" fill="none"/><path d="M-26 22V11Q-26 5 -20 4L-13 3L-6 -8H10L18 3L24 5Q27 6 27 11V22Z" fill="currentColor"/><path d="M-9 3L-4 -5H1V3Z" fill="#CFE4EA"/><path d="M4 3V-5H9L14 3Z" fill="#CFE4EA"/><rect x="-5" y="-14" width="14" height="6" rx="1" fill="#F7D774"/><rect x="-25" y="10" width="51" height="4" fill="#F7D774" stroke="none"/><circle cx="-14" cy="22" r="6" fill="#CFC6B4"/><circle cx="15" cy="22" r="6" fill="#CFC6B4"/></g>
+<g id="b2"><path d="M-35 2V8A35 22 0 0 0 35 8V2Z" fill="#CFC6B4"/><ellipse cx="0" cy="0" rx="35" ry="25" fill="#F3EFE4"/><ellipse cx="0" cy="0" rx="29" ry="19" fill="currentColor"/><ellipse cx="0" cy="0" rx="23" ry="14" fill="none" stroke="#FFFFFF" stroke-width="1.2"/><ellipse cx="0" cy="0" rx="17" ry="9" fill="#8DBB6E"/><path d="M0 -9V9" fill="none" stroke="#FFFFFF" stroke-width="1.2"/><path d="M-22 -20V-30L-13 -27L-22 -24M22 -20V-30L31 -27L22 -24" fill="#F7D774"/></g>
+<g id="b3"><rect x="-30" y="-8" width="60" height="38" fill="currentColor"/><rect x="-25" y="9" width="28" height="14" fill="#CFE4EA"/><ellipse cx="-17" cy="18" rx="6" ry="3.5" fill="#E0A35C"/><ellipse cx="-4" cy="18" rx="6" ry="3.5" fill="#E0A35C"/><rect x="9" y="9" width="15" height="21" fill="#F3EFE4"/><rect x="-33" y="-9" width="11" height="12" fill="#FFFFFF"/><rect x="-22" y="-9" width="11" height="12" fill="#E0A35C"/><rect x="-11" y="-9" width="11" height="12" fill="#FFFFFF"/><rect x="0" y="-9" width="11" height="12" fill="#E0A35C"/><rect x="11" y="-9" width="11" height="12" fill="#FFFFFF"/><rect x="22" y="-9" width="11" height="12" fill="#E0A35C"/><circle cx="0" cy="-19" r="11" fill="#F7E3A8"/><path d="M-5 -13L3.5 -20C8 -25 11 -18 6 -14.5C2 -12 -2 -12 -6 -14.5C-11 -18 -8 -25 -3.5 -20L5 -13" fill="none" stroke="currentColor" stroke-width="2.6"/></g>
+<g id="b4"><rect x="-28" y="-7" width="46" height="37" fill="currentColor"/><path d="M-34 -7L-5 -30L24 -7Z" fill="#F3EFE4"/><rect x="-16" y="-10" width="22" height="15" rx="2" fill="#F7C948"/><circle cx="-6" cy="-2" r="3.6" fill="none" stroke="#24303A" stroke-width="1.8"/><path d="M-12 -5.6H-6M-6 1.6H0L4 4V-1L0 1.6" fill="none" stroke="#24303A" stroke-width="1.8"/><rect x="-11" y="13" width="12" height="17" fill="#FFFFFF"/><rect x="-24" y="12" width="9" height="9" fill="#CFE4EA"/><rect x="5" y="12" width="9" height="9" fill="#CFE4EA"/><path d="M28.5 21V30" fill="none"/><rect x="22" y="7" width="13" height="14" rx="3" fill="#F7C948"/><path d="M25 12H32" fill="none"/></g>
+<g id="b5"><path d="M-35 24V-8Q0 -52 35 -8V24Z" fill="currentColor"/><path d="M-25 -6Q0 -38 25 -6Z" fill="#CFE4EA"/><path d="M-12 -6V-17M0 -6V-22M12 -6V-17" fill="none"/><rect x="-29" y="2" width="16" height="22" fill="#F3EFE4"/><rect x="-8" y="2" width="16" height="22" fill="#F3EFE4"/><rect x="13" y="2" width="16" height="22" fill="#F3EFE4"/><circle cx="-29" cy="18" r="3.5" fill="#D9432F"/><circle cx="-24" cy="17" r="3.5" fill="#D9432F"/><circle cx="-19" cy="18" r="3.5" fill="#D9432F"/><rect x="-33" y="20" width="18" height="10" fill="#C98F4E"/><path d="M-33 25H-15" fill="none"/><circle cx="-5" cy="18" r="3.5" fill="#F2A03D"/><circle cx="0" cy="17" r="3.5" fill="#F2A03D"/><circle cx="5" cy="18" r="3.5" fill="#F2A03D"/><rect x="-9" y="20" width="18" height="10" fill="#C98F4E"/><path d="M-9 25H9" fill="none"/><circle cx="19" cy="18" r="3.5" fill="#8DBB6E"/><circle cx="24" cy="17" r="3.5" fill="#8DBB6E"/><circle cx="29" cy="18" r="3.5" fill="#8DBB6E"/><rect x="15" y="20" width="18" height="10" fill="#C98F4E"/><path d="M15 25H33" fill="none"/></g>
+<g id="b6"><ellipse cx="0" cy="4" rx="35" ry="26" fill="currentColor"/><ellipse cx="0" cy="3" rx="29" ry="20" fill="#EADFC8"/><ellipse cx="0" cy="10" rx="19" ry="10" fill="#CFC6B4"/><ellipse cx="0" cy="8" rx="16" ry="7.5" fill="#A9D3DF"/><rect x="-2.5" y="-8" width="5" height="17" fill="#F3EFE4"/><ellipse cx="0" cy="-8" rx="10" ry="4" fill="currentColor"/><path d="M0 -10V-25M0 -12Q-6 -27 -13 -7M0 -12Q6 -27 13 -7" fill="none" stroke="#3F93AB" stroke-width="2"/></g>
+<g id="b7"><rect x="-30" y="-6" width="60" height="26" fill="currentColor"/><rect x="-29" y="-6" width="7" height="26" fill="#FFFFFF"/><rect x="-16.5" y="-6" width="7" height="26" fill="#FFFFFF"/><rect x="-3.5" y="-6" width="7" height="26" fill="#FFFFFF"/><rect x="9.5" y="-6" width="7" height="26" fill="#FFFFFF"/><rect x="22" y="-6" width="7" height="26" fill="#FFFFFF"/><rect x="-34" y="-11" width="68" height="6" fill="#F3EFE4"/><path d="M-35 -11L0 -30L35 -11Z" fill="currentColor"/><circle cx="0" cy="-18" r="4" fill="#FFFFFF"/><rect x="-32" y="19" width="64" height="5" fill="#F3EFE4"/><rect x="-35" y="24" width="70" height="6" fill="#F3EFE4"/></g>
+<g id="b8"><rect x="17" y="-22" width="8" height="52" fill="currentColor"/><path d="M17 -12L25 -2L17 8L25 18L17 28" fill="none" stroke="#24303A" stroke-width="1.4"/><rect x="-26" y="-29" width="61" height="7" fill="currentColor"/><rect x="27" y="-22" width="8" height="8" fill="#CFC6B4"/><path d="M-16 -22V-9" fill="none"/><rect x="-23" y="-9" width="14" height="6" fill="#F7D774"/><path d="M-34 30V10H-25V4H-14V12H-4V6H8V30Z" fill="#DDA57F"/><rect x="-28" y="16" width="9" height="8" fill="#F3EFE4"/><rect x="-7" y="16" width="9" height="14" fill="#F3EFE4"/><rect x="13" y="-21" width="10" height="9" fill="#CFE4EA"/></g>
+<g id="b9"><path d="M-17 30V-7L-8.5 -22L0 -7V30Z" fill="currentColor"/><rect x="-12.0" y="-8" width="7" height="7" fill="#CFE4EA"/><rect x="-12.0" y="20" width="7" height="10" fill="#F3EFE4"/><path d="M0 30V-2L8.5 -17L17 -2V30Z" fill="#F3EFE4"/><rect x="5.0" y="-3" width="7" height="7" fill="#CFE4EA"/><rect x="5.0" y="20" width="7" height="10" fill="#F3EFE4"/><path d="M17 30V4L25.5 -11L34 4V30Z" fill="#E0B04A"/><rect x="22.0" y="3" width="7" height="7" fill="#CFE4EA"/><rect x="22.0" y="20" width="7" height="10" fill="#F3EFE4"/><path d="M-35 30V-30H-31V-25H-28V-30H-23V-25H-20V-30H-16V30Z" fill="#CFC6B4"/><path d="M-28 -8V-15Q-25.5 -19 -23 -15V-8Z" fill="#24303A"/><path d="M-30 30V20Q-25.5 13 -21 20V30Z" fill="currentColor"/></g>
+<g id="b10"><rect x="14" y="-24" width="18" height="54" fill="#F3EFE4"/><path d="M11 -23L23 -31L35 -23Z" fill="currentColor"/><rect x="19" y="-16" width="8" height="9" fill="#CFE4EA"/><rect x="19" y="0" width="8" height="9" fill="#CFE4EA"/><rect x="-35" y="-8" width="50" height="38" fill="#F3EFE4"/><rect x="-35" y="-14" width="50" height="8" fill="currentColor"/><rect x="-29" y="3" width="38" height="27" fill="currentColor"/><rect x="-25" y="7" width="9" height="7" fill="#CFE4EA"/><rect x="-14.5" y="7" width="9" height="7" fill="#CFE4EA"/><rect x="-4" y="7" width="9" height="7" fill="#CFE4EA"/><path d="M-29 18H9M-29 24H9" fill="none" stroke="#24303A" stroke-width="1.4"/></g>
+<g id="b11"><path d="M-29 -14V30M0 -14V30M29 -14V30" fill="none"/><path d="M-35 -12L-29 -28H29L35 -12Z" fill="currentColor"/><path d="M-35 -12H35V-6H-35Z" fill="#F3EFE4"/><rect x="-33" y="4" width="31" height="20" rx="3" fill="#FFFFFF"/><rect x="-30" y="8" width="7" height="7" fill="#CFE4EA"/><rect x="-21" y="8" width="7" height="7" fill="#CFE4EA"/><rect x="-12" y="8" width="7" height="11" fill="#CFE4EA"/><circle cx="-25" cy="25" r="4.5" fill="#24303A"/><circle cx="-10" cy="25" r="4.5" fill="#24303A"/><rect x="2" y="4" width="31" height="20" rx="3" fill="currentColor"/><rect x="5" y="8" width="7" height="7" fill="#CFE4EA"/><rect x="14" y="8" width="7" height="7" fill="#CFE4EA"/><rect x="23" y="8" width="7" height="11" fill="#CFE4EA"/><circle cx="10" cy="25" r="4.5" fill="#24303A"/><circle cx="25" cy="25" r="4.5" fill="#24303A"/></g>
+<g id="b12"><path d="M-31 30L-21 -30L-11 30M-34 -14H-8M-33 -3H-9M-26 0L-15 14L-29 24M-16 0L-27 14L-13 24" fill="none" stroke="#24303A" stroke-width="2"/><rect x="0" y="-8" width="34" height="38" fill="currentColor"/><rect x="-2" y="-14" width="37" height="7" fill="#CFC6B4"/><circle cx="17" cy="6" r="10" fill="#FFFFFF"/><path d="M19 -2L11 7.5H16.5L15 14L23 4.5H17.5Z" fill="#24303A" stroke="none"/><rect x="12" y="19" width="10" height="11" fill="#FFFFFF"/></g>
+<g id="b13"><rect x="-32" y="-6" width="64" height="36" fill="currentColor"/><rect x="-25" y="-4" width="50" height="34" fill="#12292C"/><rect x="-13" y="3" width="26" height="6" fill="#6A6458" stroke="none"/><rect x="-17" y="9" width="34" height="7" fill="#978F7F" stroke="none"/><rect x="-21" y="16" width="42" height="7" fill="#C4BBA8" stroke="none"/><rect x="-25" y="23" width="50" height="7" fill="#F3EFE4"/><path d="M-35 -5L-29 -14H29L35 -5Z" fill="currentColor"/><circle cx="0" cy="-19" r="11.5" fill="#FFFFFF"/><path d="M-5.5 -14V-24L0 -17L5.5 -24V-14" fill="none" stroke="currentColor" stroke-width="2.8"/></g>
+<g id="b14"><path d="M-23.6 17.6V2.2M-15.8 9.8V-12.0M-8.0 2.0V-22.0M-0.2 -5.8V-27.6M7.6 -13.6V-29.0" fill="none" stroke="#24303A" stroke-width="1.4"/><path d="M-34 28Q-8 -46 18 -24" fill="none" stroke="#24303A" stroke-width="7"/><path d="M-34 28Q-8 -46 18 -24" fill="none" stroke="currentColor" stroke-width="3.6"/><path d="M-34 28H-18L34 -24H18Z" fill="#FFFFFF"/><path d="M-7.6 17.6V2.2M0.2 9.8V-12.0M8.0 2.0V-22.0M15.8 -5.8V-27.6M23.6 -13.6V-29.0" fill="none" stroke="#24303A" stroke-width="1.4"/><path d="M-18 28Q8 -46 34 -24" fill="none" stroke="#24303A" stroke-width="7"/><path d="M-18 28Q8 -46 34 -24" fill="none" stroke="currentColor" stroke-width="3.6"/></g>
+<g id="b15"><rect x="-34" y="-1" width="68" height="31" fill="currentColor"/><rect x="-29" y="8" width="8" height="9" fill="#CFE4EA"/><rect x="-19" y="8" width="6" height="9" fill="#CFE4EA"/><rect x="13" y="8" width="6" height="9" fill="#CFE4EA"/><rect x="21" y="8" width="8" height="9" fill="#CFE4EA"/><rect x="-11" y="-12" width="22" height="42" fill="currentColor"/><rect x="-7" y="-23" width="14" height="11" fill="#FFFFFF"/><path d="M-4 -14Q-3 -21 0 -21Q3 -21 4 -14Z" fill="#C98F00" stroke="#24303A" stroke-width="1.4"/><path d="M-11 -22L0 -30.5L11 -22Z" fill="#A8452B"/><circle cx="0" cy="-2" r="7.5" fill="#FFFFFF"/><path d="M0 -6.5V-2L3.5 0" fill="none" stroke="#24303A" stroke-width="1.8"/><rect x="-5" y="15" width="10" height="15" fill="#FFFFFF"/></g>
+<g id="b16"><path d="M-22 2L-27 30M-7 4V30M8 2L13 30M-24 16H10" fill="none"/><path d="M-27 -12V2Q-7 13 13 2V-12Z" fill="currentColor"/><path d="M-30 -12Q-7 -46 16 -12Z" fill="#F3EFE4"/><path d="M-23 -3Q-18 -8 -13 -3T-3 -3T7 -3" fill="none" stroke="#A9D3DF" stroke-width="2.4"/><path d="M-7 23H24V8H35" fill="none" stroke="#24303A" stroke-width="9"/><path d="M-7 23H24V8H35" fill="none" stroke="#6FAFC0" stroke-width="5"/><circle cx="24" cy="-2" r="5" fill="#F7D774"/><path d="M24 3V8" fill="none"/></g>
+<g id="b17"><rect x="-34" y="-9" width="37" height="39" fill="currentColor"/><rect x="-35" y="-15" width="39" height="8" fill="#E0A35C"/><rect x="-30" y="-1" width="15" height="13" fill="#CFE4EA"/><rect x="-10" y="4" width="10" height="26" fill="#F3EFE4"/><rect x="-26" y="-30" width="20" height="15" rx="2" fill="#FFFFFF"/><path d="M-21 -26H-12V-21Q-12 -19 -14 -19H-19Q-21 -19 -21 -21ZM-12 -25Q-8 -25 -9 -22L-12 -21" fill="none" stroke="#24303A" stroke-width="1.6"/><path d="M20 -10V29" fill="none"/><path d="M5 1Q20 -20 35 1Z" fill="#D9573B"/><path d="M14 1Q16 -8 20 -10Q24 -8 26 1Z" fill="#FFFFFF"/><path d="M13 16H27" fill="none"/><path d="M8 11V29M8 20H14V29M32 11V29M32 20H26V29" fill="none"/></g>
+<g id="b18"><rect x="-5" y="-30" width="7" height="8" fill="currentColor"/><rect x="-17" y="-23" width="20" height="7" fill="#FFFFFF"/><rect x="-26" y="-16" width="36" height="8" fill="#FFFFFF"/><path d="M-22 -12H6" fill="none" stroke="#24303A" stroke-width="2" stroke-dasharray="3 3"/><path d="M-34 -8H20L12 5H-27Z" fill="currentColor"/><rect x="-35" y="7" width="70" height="23" fill="#CFC6B4"/><rect x="1" y="9" width="14" height="9" fill="#2A6F97"/><rect x="15" y="9" width="14" height="9" fill="#E0B04A"/><rect x="-6" y="18" width="13" height="9" fill="#B23A24"/><rect x="7" y="18" width="13" height="9" fill="#2F7130"/><rect x="20" y="18" width="13" height="9" fill="#B84A00"/><path d="M-30 7V13M-20 7V13" fill="none" stroke="#24303A" stroke-width="4"/></g>
+<g id="b19"><rect x="-24" y="-11" width="48" height="41" fill="currentColor"/><rect x="-19" y="-5" width="8" height="7" fill="#F7D774"/><rect x="-8.5" y="-5" width="8" height="7" fill="#F7D774"/><rect x="2" y="-5" width="8" height="7" fill="#F7D774"/><rect x="12" y="-5" width="8" height="7" fill="#F7D774"/><rect x="-19" y="6" width="8" height="7" fill="#F7D774"/><rect x="-8.5" y="6" width="8" height="7" fill="#F7D774"/><rect x="2" y="6" width="8" height="7" fill="#F7D774"/><rect x="12" y="6" width="8" height="7" fill="#F7D774"/><rect x="-5" y="18" width="10" height="12" fill="#F3EFE4"/><rect x="-19" y="18" width="8" height="7" fill="#F7D774"/><rect x="11" y="18" width="8" height="7" fill="#F7D774"/><path d="M-22 -30H22V-11H-22Z" fill="#FFFFFF"/><path d="M-18 -25.5H18" fill="none" stroke="#24303A" stroke-width="3.4"/><rect x="-18" y="-21" width="12" height="7" fill="#CFC6B4" stroke="#24303A" stroke-width="1.4"/><path d="M-2 -20H18M-2 -15.5H18" fill="none" stroke="#24303A" stroke-width="1.6"/></g>
+<g id="b20"><rect x="-35" y="-20" width="12" height="50" fill="currentColor"/><path d="M-35 -14H-23M-35 -9H-23" fill="none" stroke="#FFFFFF" stroke-width="1.6"/><rect x="-35" y="-20" width="12" height="50" fill="none"/><rect x="-23" y="-26" width="11" height="56" fill="#C98F4E"/><path d="M-23 -20H-12M-23 -15H-12" fill="none" stroke="#FFFFFF" stroke-width="1.6"/><rect x="-23" y="-26" width="11" height="56" fill="none"/><rect x="-12" y="-16" width="12" height="46" fill="currentColor"/><path d="M-12 -10H0M-12 -5H0" fill="none" stroke="#FFFFFF" stroke-width="1.6"/><rect x="-12" y="-16" width="12" height="46" fill="none"/><rect x="0" y="-30" width="11" height="60" fill="#A8452B"/><path d="M0 -24H11M0 -19H11" fill="none" stroke="#FFFFFF" stroke-width="1.6"/><rect x="0" y="-30" width="11" height="60" fill="none"/><rect x="11" y="-22" width="12" height="52" fill="currentColor"/><path d="M11 -16H23M11 -11H23" fill="none" stroke="#FFFFFF" stroke-width="1.6"/><rect x="11" y="-22" width="12" height="52" fill="none"/><rect x="23" y="-27" width="12" height="57" fill="#E0B04A"/><path d="M23 -21H35M23 -16H35" fill="none" stroke="#FFFFFF" stroke-width="1.6"/><rect x="23" y="-27" width="12" height="57" fill="none"/><rect x="-29" y="4" width="7" height="9" fill="#CFE4EA"/><rect x="17" y="4" width="7" height="9" fill="#CFE4EA"/><path d="M-7 30V16Q0 7 7 16V30Z" fill="#F3EFE4"/></g>
+<g id="b21"><rect x="-30" y="-10" width="60" height="40" fill="currentColor"/><path d="M-35 -8L-29 -18H29L35 -8Z" fill="#F3D9A0"/><circle cx="0" cy="-20" r="10.5" fill="#FFFFFF"/><path d="M-3.5 -22.5Q-3 -26 0.3 -26Q4 -25.8 3.6 -22.6Q3 -20.5 0 -19.5V-17.5M0 -14.6V-14" fill="none" stroke="#24303A" stroke-width="2.4"/><rect x="-25" y="-4" width="50" height="22" fill="#CFE4EA"/><path d="M-21 7Q-12 -8 -3 7Z" fill="#D9432F"/><path d="M-12 7V13Q-12 16 -9 15" fill="none"/><path d="M8 5V0H15V5" fill="none"/><rect x="3" y="5" width="17" height="11" fill="#C98F4E"/><rect x="-28" y="18" width="56" height="5" fill="#F3EFE4"/></g>
+<g id="b22"><rect x="-28" y="-8" width="56" height="38" fill="currentColor"/><rect x="-24" y="-3" width="10" height="8" fill="#CFE4EA" stroke="#FFFFFF" stroke-width="1.4"/><rect x="-11.5" y="-3" width="10" height="8" fill="#CFE4EA" stroke="#FFFFFF" stroke-width="1.4"/><rect x="1" y="-3" width="10" height="8" fill="#CFE4EA" stroke="#FFFFFF" stroke-width="1.4"/><rect x="13.5" y="-3" width="10" height="8" fill="#CFE4EA" stroke="#FFFFFF" stroke-width="1.4"/><rect x="-24" y="8" width="10" height="8" fill="#CFE4EA" stroke="#FFFFFF" stroke-width="1.4"/><rect x="-11.5" y="8" width="10" height="8" fill="#CFE4EA" stroke="#FFFFFF" stroke-width="1.4"/><rect x="1" y="8" width="10" height="8" fill="#CFE4EA" stroke="#FFFFFF" stroke-width="1.4"/><rect x="13.5" y="8" width="10" height="8" fill="#CFE4EA" stroke="#FFFFFF" stroke-width="1.4"/><rect x="-24" y="19" width="10" height="8" fill="#CFE4EA" stroke="#FFFFFF" stroke-width="1.4"/><rect x="13.5" y="19" width="10" height="8" fill="#CFE4EA" stroke="#FFFFFF" stroke-width="1.4"/><rect x="-6" y="19" width="12" height="11" fill="#FFFFFF"/><path d="M-16 -14V-8M14 -14V-8" fill="none"/><path d="M-24 -29H22V-13H-24Z" fill="#FFFFFF"/><path d="M-17 -25H-6V-18M-2 -25V-18H8M-17 -18H-10" fill="none" stroke="currentColor" stroke-width="1.8"/><ellipse cx="22" cy="-21" rx="5" ry="8" fill="#F3EFE4"/><ellipse cx="22" cy="-21" rx="1.8" ry="3.4" fill="none" stroke="#24303A" stroke-width="1.4"/><ellipse cx="-24" cy="-21" rx="3" ry="8" fill="#F3EFE4"/></g>
+<g id="b23"><rect x="-35" y="-13" width="47" height="43" fill="currentColor"/><rect x="-35" y="-20" width="49" height="8" fill="#9AA8AD"/><rect x="-29" y="-2" width="32" height="32" fill="#D5DADB"/><path d="M-29 4H3M-29 10H3M-29 16H3M-29 22H3" fill="none" stroke="#24303A" stroke-width="1.2"/><path d="M15 13V1H23L25 13" fill="none"/><rect x="12" y="12" width="15" height="12" rx="2" fill="#FFB52E"/><path d="M29 0V26H35" fill="none" stroke="#24303A" stroke-width="2.4"/><rect x="30" y="16" width="5" height="9" fill="#C98F4E"/><circle cx="16" cy="25.5" r="4" fill="#CFC6B4"/><circle cx="25" cy="25.5" r="4" fill="#CFC6B4"/></g>
+<g id="b24"><path d="M-24 -22L0 -30.5L24 -22Z" fill="currentColor"/><rect x="-32" y="-16" width="64" height="42" fill="currentColor"/><rect x="-35" y="-23" width="70" height="7" fill="#CFC6B4"/><rect x="-28" y="-12" width="9.6" height="8" fill="#F3EFE4" stroke="#24303A" stroke-width="1.4"/><path d="M-25 -8H-21.4" fill="none" stroke="#24303A" stroke-width="1.6"/><rect x="-16.4" y="-12" width="9.6" height="8" fill="#F3EFE4" stroke="#24303A" stroke-width="1.4"/><path d="M-13.4 -8H-9.8" fill="none" stroke="#24303A" stroke-width="1.6"/><rect x="-4.8" y="-12" width="9.6" height="8" fill="#F3EFE4" stroke="#24303A" stroke-width="1.4"/><path d="M-1.8 -8H1.8" fill="none" stroke="#24303A" stroke-width="1.6"/><rect x="6.8" y="-12" width="9.6" height="8" fill="#F3EFE4" stroke="#24303A" stroke-width="1.4"/><path d="M9.8 -8H13.4" fill="none" stroke="#24303A" stroke-width="1.6"/><rect x="18.4" y="-12" width="9.6" height="8" fill="#F3EFE4" stroke="#24303A" stroke-width="1.4"/><path d="M21.4 -8H25" fill="none" stroke="#24303A" stroke-width="1.6"/><rect x="-28" y="-1" width="9.6" height="8" fill="#F3EFE4" stroke="#24303A" stroke-width="1.4"/><path d="M-25 3H-21.4" fill="none" stroke="#24303A" stroke-width="1.6"/><rect x="-16.4" y="-1" width="9.6" height="8" fill="#F3EFE4" stroke="#24303A" stroke-width="1.4"/><path d="M-13.4 3H-9.8" fill="none" stroke="#24303A" stroke-width="1.6"/><rect x="-4.8" y="-1" width="9.6" height="8" fill="#F3EFE4" stroke="#24303A" stroke-width="1.4"/><path d="M-1.8 3H1.8" fill="none" stroke="#24303A" stroke-width="1.6"/><rect x="6.8" y="-1" width="9.6" height="8" fill="#F3EFE4" stroke="#24303A" stroke-width="1.4"/><path d="M9.8 3H13.4" fill="none" stroke="#24303A" stroke-width="1.6"/><rect x="18.4" y="-1" width="9.6" height="8" fill="#F3EFE4" stroke="#24303A" stroke-width="1.4"/><path d="M21.4 3H25" fill="none" stroke="#24303A" stroke-width="1.6"/><rect x="-28" y="10" width="9.6" height="8" fill="#F3EFE4" stroke="#24303A" stroke-width="1.4"/><path d="M-25 14H-21.4" fill="none" stroke="#24303A" stroke-width="1.6"/><rect x="-16.4" y="10" width="9.6" height="8" fill="#F3EFE4" stroke="#24303A" stroke-width="1.4"/><path d="M-13.4 14H-9.8" fill="none" stroke="#24303A" stroke-width="1.6"/><rect x="6.8" y="10" width="9.6" height="8" fill="#F3EFE4" stroke="#24303A" stroke-width="1.4"/><path d="M9.8 14H13.4" fill="none" stroke="#24303A" stroke-width="1.6"/><rect x="18.4" y="10" width="9.6" height="8" fill="#F3EFE4" stroke="#24303A" stroke-width="1.4"/><path d="M21.4 14H25" fill="none" stroke="#24303A" stroke-width="1.6"/><path d="M-6 26V14Q0 7 6 14V26Z" fill="#F3EFE4"/><rect x="-35" y="25" width="70" height="5" fill="#CFC6B4"/></g>
+</defs>
+<g aria-hidden="true">
+<rect x="-5" y="-5" width="1210" height="810" fill="#F3EFE4"/>
+<path fill="#E4DCCB" d="M-19 224L-16 227L-11 229L35 228L42 226L46 223L47 220L47 103L46 99L43 97L40 96L-13 96L-16 97L-19 100L-20 103L-20 220ZM55 220L57 225L62 227L114 225L159 220L162 217L163 214L163 173L160 170L156 169L59 169L56 171L55 175ZM122 161L126 160L129 157L130 146L134 140L139 137L158 134L163 131L163 127L163 103L161 98L156 96L62 96L57 98L55 103L55 154L57 159L62 161ZM171 124L174 129L179 131L196 127L212 122L215 119L216 116L215 100L213 97L209 96L178 96L175 97L173 99L172 102ZM109 -20L104 -18L102 -13L102 81L104 86L109 88L209 88L214 86L216 81L216 -13L214 -18L209 -20ZM-11 -20L-17 -18L-20 -12L-20 81L-18 86L-13 88L87 88L92 86L94 81L94 -13L92 -18L87 -20ZM224 106L226 111L232 113L261 100L268 99L273 101L277 104L279 109L279 116L283 120L317 120L321 116L321 109L324 104L327 101L334 98L336 94L336 59L334 56L330 54L228 55L225 57L224 61ZM337 -13L335 -18L330 -20L231 -20L228 -19L225 -17L224 -13L224 39L225 43L228 46L231 46L330 46L333 46L336 43L337 40ZM345 94L346 98L350 100L390 106L394 104L397 101L397 -13L396 -17L393 -19L351 -20L348 -19L345 -16ZM262 129L233 142L231 145L231 152L235 156L246 161L249 163L254 180L254 188L256 192L260 194L264 194L294 188L316 186L349 185L379 187L384 185L387 180L387 138L385 133L380 130L370 129ZM427 105L423 107L420 110L420 114L422 117L475 150L479 155L480 162L478 167L475 171L470 173L464 173L459 170L426 150L422 149L418 150L414 153L413 157L413 190L415 195L432 207L456 228L470 234L479 235L494 235L530 233L534 231L537 226L537 178L534 174L527 172L523 169L521 165L520 160L521 155L523 151L527 148L534 146L536 142L537 112L535 108L530 105ZM545 223L547 228L552 230L579 227L582 225L585 222L586 218L584 171L582 167L579 164L576 163L572 163L549 169L546 172L545 176ZM545 135L547 140L553 141L577 135L595 128L597 126L599 123L598 110L596 107L593 105L549 106L546 108L545 111ZM513 -20L508 -18L506 -14L506 90L507 94L510 97L513 97L592 97L596 96L598 94L599 90L599 -13L598 -17L595 -19L592 -20ZM412 -20L407 -18L405 -14L405 90L406 94L409 97L412 97L491 97L495 96L497 94L498 90L498 -13L497 -17L494 -19L491 -20ZM616 117L651 98L657 97L662 98L667 102L669 106L671 114L674 117L703 118L706 117L710 113L711 106L713 102L716 99L723 96L725 93L725 60L725 57L722 54L718 53L614 53L611 54L608 56L607 59L607 112L609 116L613 117ZM725 -13L723 -18L719 -20L611 -19L609 -17L607 -14L607 40L610 44L614 45L721 44L724 42L725 38ZM733 93L735 97L738 99L774 107L778 106L781 102L782 -13L781 -17L778 -19L740 -20L736 -18L734 -16ZM657 126L654 127L613 148L610 152L609 157L612 208L613 211L616 215L619 216L623 216L660 202L684 196L720 193L756 195L760 194L763 191L765 187L770 140L769 135L766 132L737 126ZM808 106L804 107L802 110L801 114L803 118L825 130L829 131L832 129L834 125L834 113L832 108L828 106ZM842 138L844 143L857 152L860 160L859 164L857 169L853 172L845 174L842 179L842 228L844 233L847 235L851 236L880 236L901 235L916 231L919 225L919 179L915 174L908 172L904 169L901 165L900 160L901 155L904 151L908 148L916 146L918 142L919 113L917 108L912 106L847 106L844 108L842 112ZM790 200L793 205L819 227L826 231L832 229L834 224L834 171L833 167L807 150L802 150L797 152L794 157ZM927 218L929 223L935 225L961 216L965 213L967 208L967 173L966 169L963 166L960 164L956 164L932 169L928 172L927 176ZM927 135L929 140L934 142L976 133L978 131L979 128L979 110L976 107L973 106L934 106L930 107L928 109L927 112ZM896 -20L891 -18L889 -14L889 91L890 95L892 97L896 98L972 98L976 97L979 94L980 91L980 -13L978 -17L976 -19L972 -20ZM797 -20L792 -18L790 -14L790 91L791 95L794 97L797 98L874 98L878 97L880 94L881 91L881 -13L880 -17L877 -19L874 -20ZM988 122L990 127L995 129L1030 121L1033 119L1035 114L1035 83L1033 79L1028 77L994 77L990 79L988 84ZM1043 83L1044 113L1046 116L1054 119L1058 123L1060 128L1060 137L1064 141L1141 141L1145 139L1146 135L1146 82L1143 78L1139 77L1048 77L1045 80ZM1043 206L1045 210L1049 213L1139 220L1143 219L1145 217L1146 213L1146 156L1145 153L1143 150L1139 149L1050 149L1047 150L1044 152L1043 156ZM1002 212L1029 212L1032 210L1034 208L1035 154L1034 151L1031 149L1027 148L999 155L996 156L994 160L993 164L993 204L996 209ZM1154 216L1156 220L1161 223L1211 228L1216 227L1219 223L1220 219L1220 84L1219 80L1216 78L1161 77L1157 78L1155 81ZM1220 -12L1217 -18L1212 -20L1115 -20L1111 -19L1109 -16L1108 -13L1108 62L1109 66L1111 68L1115 69L1213 69L1217 68L1219 65L1220 62ZM994 -20L990 -18L988 -14L988 62L990 67L994 69L1093 69L1098 66L1100 62L1100 -13L1097 -18L1093 -20ZM-13 527L-18 530L-20 535L-20 555L-18 559L-14 562L47 562L69 563L84 565L98 569L115 576L131 586L148 599L153 599L157 595L158 539L156 535L153 533L86 533ZM166 586L168 591L174 593L191 580L196 579L200 579L205 581L208 585L212 597L217 599L246 599L249 595L251 588L253 584L257 580L262 579L315 587L329 589L333 588L338 584L354 546L368 523L369 516L365 511L359 510L321 517L279 522L229 527L170 532L167 534L166 538ZM196 609L181 622L175 632L174 642L174 655L175 676L176 680L179 683L183 684L211 683L226 684L241 687L246 686L248 683L249 680L249 614L248 610L245 608L242 607L201 607ZM257 685L258 689L261 692L311 708L318 714L321 715L360 715L369 708L380 706L383 703L384 701L383 668L366 645L341 617L337 615L311 613L275 607L262 607L259 609L257 613ZM274 723L262 723L259 725L257 729L257 813L259 818L264 820L377 820L382 817L384 813L384 740L382 735L378 733L368 732L361 724L357 723L322 723L319 725L313 731L306 733ZM172 711L168 713L166 718L166 813L167 817L169 819L173 820L242 820L246 819L248 816L249 813L249 721L248 717L244 714L220 710L199 709ZM77 590L71 592L68 597L69 707L71 710L75 711L127 711L131 706L131 698L133 693L137 689L145 686L148 681L147 634L145 631L132 619L109 603L93 595ZM60 595L59 592L58 590L51 588L-11 588L-15 589L-18 592L-20 597L-20 704L-19 708L-17 710L-13 711L53 711L57 711L59 708L60 704ZM-20 812L-18 817L-12 820L58 820L63 818L65 813L65 726L63 721L58 719L-13 719L-18 721L-20 726ZM151 820L156 818L158 814L158 726L156 722L151 719L80 719L75 721L73 726L73 813L74 817L80 820ZM611 730L606 732L604 736L604 813L605 817L611 820L682 820L686 818L689 813L689 734L687 730L682 727ZM479 733L474 735L472 740L472 813L473 816L475 819L479 820L589 820L592 819L595 817L596 813L596 738L593 732L589 731L570 730L565 728L561 722L558 720L524 720L520 721L515 728L509 731ZM399 734L394 736L392 741L392 813L393 817L395 819L399 820L457 820L461 819L463 816L464 813L464 741L463 737L458 734L425 735ZM491 592L487 594L485 599L485 699L486 703L491 706L509 705L513 707L518 711L521 712L560 712L569 706L577 705L580 703L583 698L583 624L581 620L555 603L534 593L516 591ZM591 697L593 702L598 704L680 701L684 700L687 697L688 691L685 663L682 646L677 638L664 628L662 624L661 620L663 614L668 609L674 607L683 609L688 605L689 602L689 574L686 568L682 567L598 567L595 568L592 570L591 574L591 591L592 594L594 597L615 610L618 615L619 620L617 627L612 631L606 633L597 631L594 633L591 636ZM629 476L624 477L622 482L622 552L623 556L625 558L629 559L679 559L683 558L686 554L685 549L671 538L661 525L650 504L642 480L637 477ZM489 506L486 509L485 513L485 553L486 556L489 559L607 559L610 558L613 555L614 481L612 477L609 475L568 474L533 476L528 478L525 485L521 489L502 500ZM395 535L392 539L392 563L395 566L403 568L407 571L410 575L411 580L410 585L407 589L395 597L392 600L392 633L393 637L398 643L402 645L470 645L474 644L477 639L477 600L473 595L463 595L458 592L454 588L453 582L454 576L458 572L463 569L473 568L477 564L477 519L475 514L473 512L469 512L440 517L410 526ZM417 653L413 654L411 656L410 662L435 706L441 709L471 707L475 705L477 700L477 660L474 655L470 653ZM1212 820L1218 817L1220 812L1220 755L1219 751L1216 748L1212 746L1103 737L1099 738L1096 741L1095 744L1095 813L1096 816L1098 819L1102 820ZM969 735L965 737L962 742L962 813L963 816L966 819L970 820L1080 820L1084 819L1086 817L1087 813L1087 743L1086 740L1084 737L1081 736L1046 735ZM837 731L832 732L830 737L830 813L832 818L837 820L948 820L953 817L954 813L954 742L952 737L948 735L893 735ZM704 727L699 729L697 734L697 813L700 818L704 820L815 820L820 817L822 813L822 736L819 730L816 729L809 728L760 725L717 725ZM706 554L700 556L697 561L697 620L698 623L704 630L708 631L819 631L822 630L824 628L826 624L825 584L822 578L812 571L781 553L740 553L731 558L726 559ZM705 482L700 484L697 489L697 520L698 523L701 526L731 534L735 537L740 543L744 545L777 545L781 543L786 536L793 533L799 534L817 543L822 543L825 540L826 536L826 500L824 496L822 494ZM716 639L710 641L709 647L715 693L718 697L723 699L760 699L792 701L796 699L800 695L820 646L818 641L814 639ZM834 550L836 555L840 559L844 561L954 561L959 558L961 554L960 550L945 528L938 521L928 514L913 508L893 503L841 496L836 497L834 502ZM858 569L853 571L851 576L857 607L861 612L875 620L880 627L884 628L918 628L921 626L925 621L929 618L934 617L947 618L951 614L952 611L952 575L951 572L949 569L945 569ZM834 698L836 703L840 705L900 709L948 709L951 707L952 703L952 648L947 644L929 642L923 637L919 636L881 636L868 643L864 643L857 641L853 641L848 646L834 682ZM960 612L962 617L966 619L986 618L1005 614L1008 610L1009 605L1007 600L996 590L978 570L974 569L966 569L962 571L960 575ZM1002 642L997 645L996 650L998 700L999 704L1002 707L1007 708L1054 709L1097 711L1100 710L1103 708L1104 704L1104 627L1103 623L1101 621L1086 618L1047 613L1042 617L1039 628L1034 633ZM1112 705L1114 710L1118 712L1210 720L1215 719L1218 716L1220 712L1220 663L1219 659L1214 655L1163 635L1131 627L1120 624L1116 625L1114 627L1112 630ZM669 420L671 426L677 429L839 443L845 440L847 434L840 417L840 413L857 394L857 384L855 379L849 378L836 386L823 392L809 397L796 400L778 401L733 398L714 400L674 411L670 415ZM966 390L961 392L959 398L961 401L971 411L972 415L959 438L959 443L963 448L969 449L1027 443L1034 442L1038 440L1039 436L1039 397L1038 393L1036 391L1032 390ZM933 321L923 325L922 330L922 375L923 379L925 381L929 382L1032 382L1036 380L1038 378L1039 375L1038 345L1036 341L1026 335L1014 330L989 322L981 315L978 314L942 314L938 315ZM926 255L923 257L922 261L922 292L924 295L933 299L940 305L978 306L981 304L986 300L991 297L997 297L1012 301L1017 299L1020 296L1020 292L1019 246L1018 241L1014 238L999 238L975 240L959 244ZM873 263L868 264L866 268L866 277L869 282L905 290L909 290L912 287L913 284L913 267L912 263L910 261L906 260ZM873 343L866 361L866 375L867 379L869 381L873 382L907 382L911 380L914 375L914 325L912 321L909 318L890 313L887 313L883 315L880 319ZM1047 433L1049 438L1054 440L1135 427L1137 424L1138 421L1138 376L1137 372L1134 370L1131 369L1054 369L1050 370L1047 376ZM1051 240L1048 243L1047 246L1047 312L1048 317L1076 342L1079 348L1079 356L1082 360L1086 361L1131 361L1135 360L1137 358L1138 354L1138 253L1137 249L1132 246L1084 241L1055 239ZM1146 417L1148 422L1154 424L1213 413L1217 411L1219 408L1220 404L1220 263L1219 258L1215 255L1153 248L1149 249L1147 252ZM756 284L761 295L765 297L795 297L800 294L804 283L811 279L853 280L857 276L857 267L855 264L853 262L827 258L811 253L801 246L782 230L773 225L758 222L738 219L715 219L709 221L706 224L706 229L712 274L713 278L716 281L720 282L745 279L749 279ZM748 305L725 308L721 311L719 315L729 366L732 370L736 372L775 375L790 374L804 371L818 366L832 358L843 347L849 335L854 316L853 313L852 310L849 307L845 306L811 305ZM516 269L518 290L520 294L523 296L527 297L568 297L572 299L578 303L581 305L620 305L631 297L680 289L684 286L686 281L680 233L677 228L672 226L665 228L624 243L603 249L567 255L522 260L517 263ZM583 313L580 314L574 320L569 323L528 323L522 326L519 331L518 372L519 376L521 379L526 381L582 389L629 391L651 389L665 387L697 377L702 373L703 367L693 322L692 318L688 315L683 315L634 323L627 321L621 315L618 313ZM-13 255L-18 258L-20 264L-20 470L-17 474L-12 476L49 481L52 479L54 474L54 408L32 364L25 346L21 333L20 319L19 305L23 261L20 257L16 254ZM78 433L66 433L63 435L62 438L62 476L64 479L66 481L79 482L123 483L142 483L146 480L148 476L147 438L145 434L138 432L134 429L132 425L131 420L132 416L134 411L138 409L145 405L147 401L148 354L145 349L141 347L69 347L64 350L62 353L63 368L87 412L89 419L88 425L84 430ZM156 475L158 480L162 482L228 477L235 477L238 475L241 470L241 414L239 409L234 407L212 410L186 418L158 429L156 434ZM156 392L158 397L164 398L206 385L237 380L240 377L241 374L241 354L240 351L238 348L234 347L163 347L159 348L157 350L156 353ZM162 246L158 248L156 252L156 332L157 336L163 339L234 339L238 337L241 333L240 317L237 314L229 312L225 310L221 305L220 300L221 295L224 290L228 288L237 285L241 281L241 238L239 233L236 231L233 231L203 239ZM69 253L64 255L62 259L62 332L64 336L69 339L141 339L145 337L148 332L148 255L146 251L141 248ZM256 405L251 408L249 412L249 468L251 472L255 475L310 468L353 461L442 441L445 439L447 436L447 411L445 407L441 405L353 405L346 403L341 395L337 394L304 393L300 395L295 402L289 405ZM462 404L457 407L455 411L455 431L457 434L461 436L502 429L531 426L536 423L538 419L538 415L536 412L534 409L530 408L498 405ZM254 308L250 311L249 315L249 373L252 378L256 379L288 379L292 380L300 385L339 385L343 385L354 377L355 373L355 307L354 304L352 302L349 300L331 299L306 299L284 302ZM363 372L365 377L369 379L430 379L445 379L449 376L450 372L450 258L449 255L435 244L416 227L406 220L393 216L370 212L365 214L363 218L363 271L367 276L379 277L385 279L389 284L390 291L388 297L384 301L379 303L368 303L365 305L363 307ZM458 371L460 376L465 378L486 378L490 375L492 371L493 324L492 293L489 268L487 264L483 262L464 260L460 262L458 265ZM355 218L353 213L349 211L322 211L318 213L316 215L314 221L317 265L318 268L321 271L325 273L348 274L351 273L354 271L355 267ZM249 274L251 279L256 281L285 275L289 272L291 266L288 226L287 222L284 219L281 217L277 218L254 224L250 227L249 231Z"/>
+<path fill="#D8CEBA" d="M119 555h16v18h-16zM835 768h16v18h-16zM815 405h18v14h-18zM744 52h26v14h-26zM1156 346h22v15h-22zM124 271h18v14h-18zM306 543h26v14h-26zM29 626h18v14h-18zM821 74h26v14h-26zM942 69h22v15h-22zM17 778h26v14h-26zM1157 271h18v14h-18zM511 47h16v18h-16zM423 5h18v14h-18zM873 763h18v14h-18zM19 51h18v14h-18zM1163 305h26v14h-26zM33 7h26v14h-26zM849 42h18v14h-18zM739 415h18v14h-18zM562 187h18v14h-18zM982 770h26v14h-26zM51 31h26v14h-26zM1155 691h18v14h-18zM768 774h22v15h-22zM9 690h22v15h-22zM754 75h18v14h-18zM241 9h26v14h-26zM501 642h18v14h-18zM157 44h18v14h-18zM756 670h18v14h-18zM81 277h18v14h-18zM18 432h22v15h-22zM838 9h26v14h-26zM209 779h26v14h-26zM449 667h18v14h-18zM927 28h22v15h-22zM9 385h22v15h-22zM19 668h22v15h-22zM549 114h16v18h-16zM10 192h26v14h-26zM1054 259h18v14h-18zM845 744h18v14h-18zM614 83h18v14h-18zM752 648h22v15h-22zM1167 147h18v14h-18zM1171 752h18v14h-18zM749 16h16v18h-16zM132 40h16v18h-16zM525 15h26v14h-26zM1078 45h16v18h-16zM1128 654h18v14h-18zM367 49h18v14h-18zM694 11h16v18h-16zM540 72h26v14h-26zM217 665h26v14h-26zM1140 772h16v18h-16zM918 749h18v14h-18zM565 493h18v14h-18zM524 618h18v14h-18zM731 135h18v14h-18zM299 636h16v18h-16zM27 724h22v15h-22zM414 77h22v15h-22zM640 181h18v14h-18zM177 450h18v14h-18zM495 614h18v14h-18zM1043 748h26v14h-26zM637 777h16v18h-16zM1009 740h22v15h-22zM1110 780h18v14h-18zM744 733h16v18h-16zM352 149h18v14h-18zM657 734h16v18h-16zM1120 15h16v18h-16zM1169 31h18v14h-18zM283 20h16v18h-16zM1024 25h16v18h-16zM667 768h16v18h-16zM188 18h16v18h-16zM159 11h16v18h-16zM418 54h26v14h-26zM572 46h16v18h-16zM106 301h16v18h-16zM1005 101h26v14h-26zM214 722h26v14h-26zM175 718h18v14h-18zM464 30h18v14h-18zM1050 16h18v14h-18zM865 532h18v14h-18z"/><path fill="none" stroke="#C6BAA2" stroke-width="1.5" d="M122 564h10M838 777h10M818 412h12M747 59h20M1159 353.5h16M127 278h12M309 550h20M32 633h12M824 81h20M945 76.5h16M20 785h20M1160 278h12M514 56h10M426 12h12M876 770h12M22 58h12M1166 312h20M36 14h20M852 49h12M742 422h12M565 194h12M985 777h20M54 38h20M1158 698h12M771 781.5h16M12 697.5h16M757 82h12M244 16h20M504 649h12M160 51h12M759 677h12M84 284h12M21 439.5h16M841 16h20M212 786h20M452 674h12M930 35.5h16M12 392.5h16M22 675.5h16M552 123h10M13 199h20M1057 266h12M848 751h12M617 90h12M755 655.5h16M1170 154h12M1174 759h12M752 25h10M135 49h10M528 22h20M1081 54h10M1131 661h12M370 56h12M697 20h10M543 79h20M220 672h20M1143 781h10M921 756h12M568 500h12M527 625h12M734 142h12M302 645h10M30 731.5h16M417 84.5h16M643 188h12M180 457h12M498 621h12M1046 755h20M640 786h10M1012 747.5h16M1113 787h12M747 742h10M355 156h12M660 743h10M1123 24h10M1172 38h12M286 29h10M1027 34h10M670 777h10M191 27h10M162 20h10M421 61h20M575 55h10M109 310h10M1008 108h20M217 729h20M178 725h12M467 37h12M1053 23h12M868 539h12"/>
+<path fill="#A9D3DF" stroke="#6FAFC0" stroke-width="3" d="M-20 484C5 485.2 73.3 492.5 130 491C186.7 489.5 251.7 484.7 320 475C388.3 465.3 466.7 438.2 540 433C613.3 427.8 696.7 439.8 760 444C823.3 448.2 876.7 456.7 920 458C963.3 459.3 986.7 455.3 1020 452C1053.3 448.7 1085 443.7 1120 438C1155 432.3 1211.7 421.3 1230 418L1230 652C1218.3 647.7 1181.7 632.7 1160 626C1138.3 619.3 1116.7 615.3 1100 612C1083.3 608.7 1074 608.5 1060 606C1046 603.5 1030.7 606 1016 597C1001.3 588 988 567.8 972 552C956 536.2 955.3 514 920 502C884.7 490 823.3 485.8 760 480C696.7 474.2 613.3 462.2 540 467C466.7 471.8 388.3 499.3 320 509C251.7 518.7 186.7 523.5 130 525C73.3 526.5 5 519.2 -20 518Z"/>
+<path fill="none" stroke="#6FAFC0" stroke-width="2" stroke-linecap="round" d="M1120 490q6 -6 12 0t12 0M1150 540q6 -6 12 0t12 0M1100 548q6 -6 12 0t12 0M1156 592q6 -6 12 0t12 0M40 505q6 -5 12 0t12 0M385 487q6 -5 12 0t12 0M830 468q6 -5 12 0t12 0"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="#D3CAB8" stroke-width="18" d="M-20 242C1.7 241.3 73.3 240.7 110 238C146.7 235.3 168.3 232.3 200 226C231.7 219.7 266.7 203.7 300 200C333.3 196.3 374.2 197 400 204C425.8 211 438.3 234.7 455 242C471.7 249.3 475.8 249 500 248C524.2 247 568.3 242.7 600 236C631.7 229.3 660.8 212 690 208C719.2 204 752.7 206 775 212C797.3 218 803.2 238 824 244C844.8 250 874 251 900 248C926 245 950 229.3 980 226C1010 222.7 1040 225.3 1080 228C1120 230.7 1196.7 239.7 1220 242M142 150C152.5 148 184.3 144.3 205 138C225.7 131.7 255.8 116.3 266 112M334 112C345 113.7 377.8 114 400 122C422.2 130 455.8 153.7 467 160M400 122C400 135.7 400 190.3 400 204M533 160C543.3 157 574.3 150.3 595 142C615.7 133.7 646.7 115.3 657 110M595 142C595.8 157.7 599.2 220.3 600 236M723 110C733.3 112.3 764.3 115.7 785 124C805.7 132.3 836.7 154 847 160M785 124C783.3 138.7 776.7 197.3 775 212M913 160C924.2 157.7 957.7 151 980 146C1002.3 141 1035.8 132.7 1047 130M980 146C980 159.3 980 212.7 980 226M40 240C39 255 28 300 34 330C40 360 69 405 76 420M233 300C245 297.7 281 287.7 305 286C329 284.3 365 289.3 377 290M300 200C300.8 214.3 304.2 271.7 305 286M144 420C155.8 416 191.3 400.7 215 396C238.7 391.3 274.2 392.7 286 392M354 392C366.7 392 404.8 392 430 392C455.2 392 478.3 390.2 505 392C531.7 393.8 565 401.3 590 403C615 404.7 633.3 404.8 655 402C676.7 399.2 695.8 388.7 720 386C744.2 383.3 778 391 800 386C822 381 840 371 852 356C864 341 868.7 306 872 296M500 248C501 258.3 505.2 286 506 310C506.8 334 505.2 378.3 505 392M566 310C556 310 516 310 506 310M634 310C645.3 308 690.7 300 702 298M690 208C692 223 697 268.3 702 298C707 327.7 717 371.3 720 386M746 292C738.7 293 709.3 297 702 298M814 292C823.7 292.7 853.3 293 872 296C890.7 299 917 307.7 926 310M994 310C1000.7 312.3 1022 317.3 1034 324C1046 330.7 1060.7 345.7 1066 350M1032 226C1032.3 242.3 1033.7 307.7 1034 324M566 426C568 423.7 573.7 415.8 578 412C582.3 408.2 589.7 404.5 592 403M514 478C508.3 481 494 491.3 480 496C466 500.7 447 500 430 506C413 512 392.2 516 378 532C363.8 548 350.5 590.3 345 602M263 592C276.7 593.7 322.5 604 345 602C367.5 600 389.2 583.7 398 580M345 602C352.2 610.3 374.2 632 388 652C401.8 672 421.3 710.3 428 722M374 720C383 720.3 406 722.3 428 722C450 721.7 493 718.7 506 718M144 700C157.5 699.5 198 693.7 225 697C252 700.3 292.5 716.2 306 720M197 592C191.3 598 168.7 610.2 163 628C157.3 645.8 163 687.2 163 699M-20 575C-1.7 575.8 59.5 571.2 90 580C120.5 588.8 150.8 620 163 628M466 582C477.5 581.7 511.7 573.7 535 580C558.3 586.3 594.2 613.3 606 620M655 402C655.2 408.3 655.8 426.7 656 440C656.2 453.3 651.7 467 656 482C660.3 497 670.3 519.3 682 530C693.7 540.7 718.7 543.3 726 546M674 620C677.3 623.7 689 626.3 694 642C699 657.7 702.3 702 704 714M794 546C800.7 550.3 825.3 560.7 834 572C842.7 583.3 840.7 604.3 846 614C851.3 623.7 862.7 627.3 866 630M846 614C843 622 834.7 645.3 828 662C821.3 678.7 809.7 705.3 806 714M934 630C942 630.3 966.5 633.3 982 632C997.5 630.7 1019.5 623.7 1027 622M982 632C982.7 647 985.3 707 986 722M574 718C585 717.7 609 717 640 716C671 715 716.7 711 760 712C803.3 713 850 720.3 900 722C950 723.7 1006.7 720 1060 722C1113.3 724 1193.3 732 1220 734"/><path stroke="#FFFFFF" stroke-width="14" d="M-20 242C1.7 241.3 73.3 240.7 110 238C146.7 235.3 168.3 232.3 200 226C231.7 219.7 266.7 203.7 300 200C333.3 196.3 374.2 197 400 204C425.8 211 438.3 234.7 455 242C471.7 249.3 475.8 249 500 248C524.2 247 568.3 242.7 600 236C631.7 229.3 660.8 212 690 208C719.2 204 752.7 206 775 212C797.3 218 803.2 238 824 244C844.8 250 874 251 900 248C926 245 950 229.3 980 226C1010 222.7 1040 225.3 1080 228C1120 230.7 1196.7 239.7 1220 242M142 150C152.5 148 184.3 144.3 205 138C225.7 131.7 255.8 116.3 266 112M334 112C345 113.7 377.8 114 400 122C422.2 130 455.8 153.7 467 160M400 122C400 135.7 400 190.3 400 204M533 160C543.3 157 574.3 150.3 595 142C615.7 133.7 646.7 115.3 657 110M595 142C595.8 157.7 599.2 220.3 600 236M723 110C733.3 112.3 764.3 115.7 785 124C805.7 132.3 836.7 154 847 160M785 124C783.3 138.7 776.7 197.3 775 212M913 160C924.2 157.7 957.7 151 980 146C1002.3 141 1035.8 132.7 1047 130M980 146C980 159.3 980 212.7 980 226M40 240C39 255 28 300 34 330C40 360 69 405 76 420M233 300C245 297.7 281 287.7 305 286C329 284.3 365 289.3 377 290M300 200C300.8 214.3 304.2 271.7 305 286M144 420C155.8 416 191.3 400.7 215 396C238.7 391.3 274.2 392.7 286 392M354 392C366.7 392 404.8 392 430 392C455.2 392 478.3 390.2 505 392C531.7 393.8 565 401.3 590 403C615 404.7 633.3 404.8 655 402C676.7 399.2 695.8 388.7 720 386C744.2 383.3 778 391 800 386C822 381 840 371 852 356C864 341 868.7 306 872 296M500 248C501 258.3 505.2 286 506 310C506.8 334 505.2 378.3 505 392M566 310C556 310 516 310 506 310M634 310C645.3 308 690.7 300 702 298M690 208C692 223 697 268.3 702 298C707 327.7 717 371.3 720 386M746 292C738.7 293 709.3 297 702 298M814 292C823.7 292.7 853.3 293 872 296C890.7 299 917 307.7 926 310M994 310C1000.7 312.3 1022 317.3 1034 324C1046 330.7 1060.7 345.7 1066 350M1032 226C1032.3 242.3 1033.7 307.7 1034 324M566 426C568 423.7 573.7 415.8 578 412C582.3 408.2 589.7 404.5 592 403M514 478C508.3 481 494 491.3 480 496C466 500.7 447 500 430 506C413 512 392.2 516 378 532C363.8 548 350.5 590.3 345 602M263 592C276.7 593.7 322.5 604 345 602C367.5 600 389.2 583.7 398 580M345 602C352.2 610.3 374.2 632 388 652C401.8 672 421.3 710.3 428 722M374 720C383 720.3 406 722.3 428 722C450 721.7 493 718.7 506 718M144 700C157.5 699.5 198 693.7 225 697C252 700.3 292.5 716.2 306 720M197 592C191.3 598 168.7 610.2 163 628C157.3 645.8 163 687.2 163 699M-20 575C-1.7 575.8 59.5 571.2 90 580C120.5 588.8 150.8 620 163 628M466 582C477.5 581.7 511.7 573.7 535 580C558.3 586.3 594.2 613.3 606 620M655 402C655.2 408.3 655.8 426.7 656 440C656.2 453.3 651.7 467 656 482C660.3 497 670.3 519.3 682 530C693.7 540.7 718.7 543.3 726 546M674 620C677.3 623.7 689 626.3 694 642C699 657.7 702.3 702 704 714M794 546C800.7 550.3 825.3 560.7 834 572C842.7 583.3 840.7 604.3 846 614C851.3 623.7 862.7 627.3 866 630M846 614C843 622 834.7 645.3 828 662C821.3 678.7 809.7 705.3 806 714M934 630C942 630.3 966.5 633.3 982 632C997.5 630.7 1019.5 623.7 1027 622M982 632C982.7 647 985.3 707 986 722M574 718C585 717.7 609 717 640 716C671 715 716.7 711 760 712C803.3 713 850 720.3 900 722C950 723.7 1006.7 720 1060 722C1113.3 724 1193.3 732 1220 734"/></g>
+<rect x="645" y="429" width="22" height="59" rx="2" fill="#CFC6B4" stroke="#24303A" stroke-width="2"/><rect x="649" y="427" width="14" height="63" fill="#FFFFFF"/>
+<path fill="#C9DDB4" d="M965.9 415C967 420.2 963.7 426.4 956.5 430.3C949.2 434.1 934.1 436.7 922.6 438.1C911 439.5 898.6 439.9 887 438.7C875.4 437.5 859.9 434.9 853.1 430.9C846.2 427 844.9 420.2 845.9 415C847 409.8 852.8 403.6 859.4 399.7C866 395.9 874.7 393.3 885.5 391.9C896.3 390.5 913.3 390.1 924.1 391.3C934.8 392.5 943.2 395.1 950.2 399.1C957.1 403 964.9 409.8 965.9 415ZM247.7 181C247.1 186.1 244.3 193.2 240.3 197.4C236.3 201.5 230.3 205 223.5 206.2C216.6 207.3 206 206.1 199.2 204.3C192.3 202.5 186.9 199.3 182.4 195.4C177.8 191.6 172.3 186.1 171.7 181C171.1 175.9 174.1 168.8 178.8 164.6C183.5 160.5 192.7 157 200 155.8C207.3 154.7 215.3 155.9 222.6 157.7C230 159.5 239.7 162.7 243.9 166.6C248 170.4 248.3 175.9 247.7 181Z"/><g fill="#9CBF82" stroke="#7FA566" stroke-width="1.5"><circle cx="868" cy="412" r="7"/><circle cx="884" cy="426" r="6"/><circle cx="893" cy="405" r="6"/><circle cx="912" cy="420" r="7.5"/><circle cx="929" cy="406" r="6.5"/><circle cx="942" cy="420" r="6"/><circle cx="187" cy="178" r="7"/><circle cx="198" cy="192" r="6"/><circle cx="203" cy="171" r="6"/><circle cx="216" cy="186" r="7.5"/><circle cx="226" cy="172" r="6.5"/><circle cx="235" cy="186" r="6"/></g>
+</g>
+<circle id="glow" r="88" fill="url(#light)"/>
+<g id="places"></g>
+</svg>
+</div>
+<div id="card" role="dialog" aria-labelledby="cardtitle" aria-describedby="teaser" tabindex="-1" hidden>
+<div class="head">
+<svg viewBox="-38 -33 76 66" aria-hidden="true"><use id="picture" class="building" href="#b1"/></svg>
+<div><span class="where" id="cardplace"></span><h2 id="cardtitle"></h2></div>
+</div>
+<p id="teaser"></p>
+<a id="go" target="_top">Go there</a>
+<p id="nolink"></p>
+</div>
+</div>
+</main>
+
+<script>
+// Positions are in map units (1200 x 800, origin top left).
+const PLACES = [
+  { n: 1, title: "What big-O really says", place: "Taxi stand", week: 1, x: 110, y: 130, color: "#1F2328",
+    teaser: "Two taxis, two ways to charge. From what distance is one always cheaper?" },
+  { n: 2, title: "Which grows faster?", place: "Stadium", week: 1, x: 300, y: 90, color: "#B23A24",
+    teaser: "A fast start isn't everything. Who wins when the race gets very long?" },
+  { n: 3, title: "Measure and predict", place: "Bakery", week: 1, x: 500, y: 140, color: "#8A4B1C",
+    teaser: "Small orders were timed. How long will a huge one take?" },
+  { n: 4, title: "Recursion trees", place: "Post office", week: 2, x: 690, y: 90, color: "#1D4E9E",
+    teaser: "Each clerk splits the pile and passes it on. How much work is that in total?" },
+  { n: 5, title: "Decision trees", place: "Market hall", week: 2, x: 880, y: 140, color: "#2F7130",
+    teaser: "Put the fruit in order with only a balance scale. How few weighings do you need?" },
+  { n: 6, title: "Meet the graph", place: "Town square", week: 2, x: 600, y: 290, color: "#2A6F97",
+    teaser: "One-way streets everywhere. How can a computer understand this map?" },
+  { n: 7, title: "Depth-first search", place: "Museum", week: 2, x: 780, y: 270, color: "#E0B04A",
+    teaser: "You want to see every room without walking in circles. How?" },
+  { n: 8, title: "Cycles and job order", place: "Building site", week: 2, x: 1080, y: 110, color: "#B84A00",
+    teaser: "The roof can't come before the walls. In what order do you do the jobs?" },
+  { n: 9, title: "There and back again", place: "Old town", week: 2, x: 410, y: 270, color: "#A8452B",
+    teaser: "You can drive there. But can you drive back?" },
+  { n: 10, title: "Dijkstra: the fastest route", place: "Fire station", week: 3, x: 200, y: 280, color: "#B81D24",
+    teaser: "The fire truck must reach every district fast. Which routes should it take?" },
+  { n: 11, title: "Every stop to every stop", place: "Bus terminal", week: 3, x: 960, y: 290, color: "#FFB52E",
+    teaser: "From every stop to every other stop: how long is the fastest trip?" },
+  { n: 12, title: "The cheapest network", place: "Power company", week: 3, x: 1100, y: 330, color: "#FFE14D",
+    teaser: "Every district needs power. Which cables connect them all for the least money?" },
+  { n: 13, title: "Breadth-first search", place: "Metro station", week: 3, x: 320, y: 372, color: "#00696B",
+    teaser: "Forget the minutes. Which route has the fewest stops?" },
+  { n: 14, title: "The weak points of a city", place: "River bridges", week: 3, x: 540, y: 450, color: "#0E6A75",
+    teaser: "Close one junction, and the city falls apart. Which one is it?" },
+  { n: 15, title: "Who teaches what?", place: "School", week: 4, x: 110, y: 400, color: "#F7D774",
+    teaser: "Every course needs a teacher who can teach it. Can you find one for each?" },
+  { n: 16, title: "Maximum flow", place: "Waterworks", week: 4, x: 760, y: 525, color: "#00697F",
+    teaser: "The pipes are narrow and the city is thirsty. How much water can get through?" },
+  { n: 17, title: "Greedy, divide, remember", place: "Café", week: 4, x: 426, y: 566, color: "#6B4226",
+    teaser: "Give the change with as few coins as possible. Which coins do you pick?" },
+  { n: 18, title: "Good enough solutions", place: "Harbour", week: 4, x: 1060, y: 600, color: "#17406D",
+    teaser: "Two ferries and a pile of containers. Can you load both equally heavy?" },
+  { n: 19, title: "Finding text", place: "Newsroom", week: 5, x: 230, y: 570, color: "#1C1C1C",
+    teaser: "One word, somewhere in a very long article. How do you find it fast?" },
+  { n: 20, title: "Skip and prepare", place: "Library", week: 5, x: 640, y: 600, color: "#1E6148",
+    teaser: "Can you find a word without reading every letter?" },
+  { n: 21, title: "Almost the same word", place: "Lost property office", week: 5, x: 110, y: 680, color: "#8A5B00",
+    teaser: "Anna, Ana, Hanna: names on tags are never spelled the same. Whose bag is this?" },
+  { n: 22, title: "Storing a graph", place: "Planning office", week: 5, x: 340, y: 700, color: "#3578B8",
+    teaser: "The whole city map must go into a computer. As a grid, or as lists?" },
+  { n: 23, title: "Slow storage", place: "Warehouse", week: 6, x: 900, y: 610, color: "#2F3A40",
+    teaser: "Every trip to the shelves is slow. How much do you carry each time?" },
+  { n: 24, title: "Files and B-trees", place: "City archive", week: 6, x: 540, y: 700, color: "#3D5E34",
+    teaser: "A billion records, and every look costs a trip. Can you find one in three trips?" }
+];
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+const MAP_W = 1200;
+const NAMES_FROM = 700;        // px: from here on the map shows page numbers and place names; below, only larger buildings
+const ONE_TAP_FROM = 480;      // px: below this (small phones), a tap zooms in first
+const ZOOM_PX = 720;           // px: width of the whole map while it is zoomed in on a small phone
+const MIN_TEXT = 12.2;         // px: smallest text on the map
+const BIG = 1.5;               // size of the buildings on a map without numbers and names
+
+const stage = document.getElementById("stage");
+const map = document.getElementById("map");
+const placesLayer = document.getElementById("places");
+const mapbox = document.getElementById("mapbox");
+const glow = document.getElementById("glow");
+const card = document.getElementById("card");
+const scroller = document.getElementById("scroller");
+const bar = document.getElementById("bar");
+const hint = document.getElementById("hint");
+const whole = document.getElementById("whole");
+const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function linkOf(n) { return String(LINKS[n] || "").trim(); }
+
+function svg(tag, attrs, parent) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const key in attrs) el.setAttribute(key, attrs[key]);
+  if (parent) parent.appendChild(el);
+  return el;
+}
+
+/* ---------- map ---------- */
+// All sizes in map units, for a map that is mapPx wide on the screen.
+function mapSizes(mapPx) {
+  const font = Math.max(15, MIN_TEXT * MAP_W / mapPx);
+  const r = 0.78 * font;
+  const pinY = 32 + r;
+  return { font, r, pinY, nameY: pinY + r + 0.85 * font };
+}
+
+let named = null;      // current layout: true = with numbers and names
+let viewPx = 0;        // width of the visible map area
+let mapPx = 0;         // width of the whole map (wider than the visible area while zoomed in)
+let zoomed = false;    // only on small phones
+let drawn = [];        // one entry per place, in the order of PLACES
+let chosen = null;       // the place whose card is open
+
+function buildPlaces() {
+  placesLayer.textContent = "";
+  drawn = PLACES.map(p => {
+    const g = svg("g", {
+      class: "place", transform: "translate(" + p.x + " " + p.y + ")",
+      role: "button", tabindex: 0, "aria-expanded": "false",
+      "aria-label": "Page " + p.n + ", " + p.title + ", " + p.place
+    }, placesLayer);
+    g.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(p); }
+    });
+    svg("rect", Object.assign({ class: "hit", rx: 10 }, named ? { x: -42, y: -34, width: 84, height: 100 } : { x: -57, y: -50, width: 114, height: 100 }), g);
+    const lift = svg("g", { class: "lift" }, g);
+    const building = svg("use", { class: "building", href: "#b" + p.n, color: p.color, transform: "scale(" + (named ? 1 : BIG) + ")" }, lift);
+    if (!named) return { p, g, building };
+    const pin = svg("g", { class: "pin" }, g);
+    const dot = svg("circle", { cx: 0 }, pin);
+    const num = svg("text", { x: 0 }, pin);
+    num.textContent = p.n;
+    const name = svg("text", { class: "name", x: 0 }, g);
+    name.textContent = p.place;
+    return { p, g, building, pin, dot, num, name };
+  });
+}
+
+function sizePlaces() {
+  if (!named) return;
+  const s = mapSizes(mapPx);
+  for (const d of drawn) {
+    d.dot.setAttribute("r", s.r);
+    d.dot.setAttribute("cy", s.pinY);
+    d.num.setAttribute("y", s.pinY + 0.36 * s.font);
+    d.num.setAttribute("font-size", s.font);
+    d.name.setAttribute("y", s.nameY);
+    d.name.setAttribute("font-size", s.font);
+  }
+}
+
+/* ---------- zoom (small phones only) ---------- */
+function small() { return viewPx < ONE_TAP_FROM; }
+
+function centre(x, smooth) {
+  const left = Math.max(0, Math.min(x * mapPx / MAP_W - viewPx / 2, mapPx - viewPx));
+  if (smooth && !calm && scroller.scrollTo) scroller.scrollTo({ left: left, behavior: "smooth" });
+  else scroller.scrollLeft = left;
+  return left;
+}
+
+// One smooth movement between the whole city and the zoomed map, the same in both directions.
+// It runs on the zoomed drawing: the map and its frame change size, the buildings grow or
+// shrink to the size of the other view, and numbers and names fade.
+let finishMove = null;   // set while the map is moving; calling it jumps to the end
+
+function moveMap(out, left, done) {
+  if (calm || !map.animate) { done(); return; }
+  const timing = { duration: 420, easing: "cubic-bezier(.4, 0, .2, 1)", fill: "both" };
+  const runs = [];
+  const run = (el, city, near) => runs.push(el.animate(out ? [near, city] : [city, near], timing));
+  map.style.transformOrigin = "0 0";
+  run(map, { transform: "translate(" + left + "px, 0px) scale(" + viewPx / ZOOM_PX + ")" }, { transform: "translate(0px, 0px) scale(1)" });
+  run(scroller, { height: viewPx * 2 / 3 + "px" }, { height: ZOOM_PX * 2 / 3 + "px" });
+  for (const d of drawn) {
+    run(d.building, { transform: "scale(" + BIG + ")" }, { transform: "scale(1)" });
+    run(d.pin, { opacity: 0 }, { opacity: 1 });
+    run(d.name, { opacity: 0 }, { opacity: 1 });
+  }
+  finishMove = () => {
+    finishMove = null;
+    done();
+    for (const r of runs) r.cancel();
+  };
+  runs[0].onfinish = () => { if (finishMove) finishMove(); };
+}
+
+// x: the point of the city (in map units) that should be in the middle
+function zoomIn(x) {
+  if (finishMove) finishMove();
+  zoomed = true;
+  draw();
+  moveMap(false, centre(x, false), () => {});
+}
+
+function zoomOut() {
+  if (finishMove) finishMove();
+  if (!zoomed) return;
+  closeCard(false);
+  hint.hidden = false;
+  whole.hidden = true;
+  moveMap(true, scroller.scrollLeft, () => {
+    zoomed = false;
+    draw();
+    scroller.scrollLeft = 0;
+  });
+}
+
+whole.addEventListener("click", zoomOut);
+
+/* ---------- card ---------- */
+function choose(p) {
+  if (finishMove) finishMove();
+  if (chosen === p) { closeCard(true); return; }
+  if (small() && !zoomed) zoomIn(p.x);
+  openCard(p);
+}
+
+function openCard(p) {
+  if (chosen) markPlace(chosen, false);
+  chosen = p;
+  markPlace(p, true);
+
+  document.getElementById("cardplace").textContent = "Week " + p.week + " · " + p.place;
+  document.getElementById("cardtitle").textContent = p.title;
+  document.getElementById("teaser").textContent = p.teaser;
+  const picture = document.getElementById("picture");
+  picture.setAttribute("href", "#b" + p.n);
+  picture.setAttribute("color", p.color);
+  const url = linkOf(p.n);
+  const go = document.getElementById("go");
+  go.hidden = !url;
+  if (url) go.href = url; else go.removeAttribute("href");
+  const nolink = document.getElementById("nolink");
+  nolink.hidden = !!url;
+  nolink.textContent = "This page is coming soon.";
+
+  card.hidden = false;
+  placeCard();
+  if (zoomed) centre(p.x, true);
+  card.classList.remove("pop");
+  void card.offsetWidth;            // restart the short entrance
+  card.classList.add("pop");
+  card.focus({ preventScroll: true });
+  if (card.scrollIntoView) card.scrollIntoView({ block: "nearest" });
+}
+
+function closeCard(backToPlace) {
+  if (!chosen) return;
+  const p = chosen;
+  chosen = null;
+  markPlace(p, false);
+  card.hidden = true;
+  if (backToPlace) drawn[PLACES.indexOf(p)].g.focus({ preventScroll: true });
+}
+
+function markPlace(p, on) {
+  const g = drawn[PLACES.indexOf(p)].g;
+  g.classList.toggle("on", on);
+  g.setAttribute("aria-expanded", String(on));
+  glow.setAttribute("cx", p.x);
+  glow.setAttribute("cy", p.y + (named ? 8 : 0));
+  glow.classList.toggle("on", on);
+}
+
+// Where the card goes when there is room beside the place. All numbers in px.
+function cardSpot(p, width, nameUnits) {
+  const k = width / MAP_W;
+  const half = Math.max(46, nameUnits / 2 + 4) * k + 14;
+  const roomRight = width - 4 - (p.x * k + half);
+  const roomLeft = p.x * k - half - 4;
+  const right = roomRight >= 300 || roomRight >= roomLeft;
+  const w = Math.min(300, Math.floor(right ? roomRight : roomLeft));
+  return { side: right ? "right" : "left", w, x: right ? p.x * k + half : p.x * k - half - w };
+}
+
+// Zoomed in on a small phone: across the full width, under the place, or above it in the lower part of the city.
+function dockTop(p, cardH) {
+  const k = mapPx / MAP_W;
+  const under = Math.max(mapPx * 2 / 3 - cardH - 8, (p.y + 92) * k + 6);
+  const above = (p.y - 44) * k - 6 - cardH;
+  return p.y > 430 && above >= 4 ? Math.min(above, 8) : under;
+}
+
+function placeCard() {
+  if (!chosen) return;
+  if (zoomed) {
+    card.dataset.side = "dock";
+    card.style.left = "8px";
+    card.style.width = viewPx - 16 + "px";
+    card.style.top = dockTop(chosen, card.offsetHeight) + "px";
+    return;
+  }
+  const name = drawn[PLACES.indexOf(chosen)].name;
+  const nameUnits = !name ? 126 : name.getComputedTextLength ? name.getComputedTextLength() : 0;
+  const spot = cardSpot(chosen, mapPx, nameUnits);
+  card.dataset.side = spot.side;
+  card.style.left = spot.x + "px";
+  card.style.width = spot.w + "px";
+  const y = chosen.y * mapPx / MAP_W;
+  const h = card.offsetHeight;
+  const top = Math.max(4, Math.min(y - h * 0.45, mapPx * 2 / 3 - h - 4));
+  card.style.top = top + "px";
+  card.style.setProperty("--tip", Math.max(24, Math.min(y - top, h - 24)) + "px");
+}
+
+map.addEventListener("click", e => {
+  if (finishMove) return;                               // the map is still moving
+  if (small() && !zoomed) {                             // first tap on a small phone: zoom in there
+    const box = map.getBoundingClientRect();
+    const near = nearestPlace(e.clientX, e.clientY);
+    zoomIn((e.clientX - box.left) * MAP_W / box.width);
+    if (near) drawn[PLACES.indexOf(near)].g.focus({ preventScroll: true });
+    return;
+  }
+  const el = e.target.closest(".place");
+  let p = el ? drawn.find(d => d.g === el).p : null;
+  if (!named) p = nearestPlace(e.clientX, e.clientY);   // map without names: the nearest place counts
+  else if (!p && zoomed && !chosen) p = nearestPlace(e.clientX, e.clientY - 16 * mapPx / MAP_W, 75);   // just missed a building
+  if (p) choose(p);
+  else if (chosen) closeCard(false);                    // empty space: first close the card ...
+  else if (zoomed) zoomOut();                           // ... then go back to the whole city
+});
+
+// reach: how far from a place a tap may be, in map units
+function nearestPlace(clientX, clientY, reach = 110) {
+  const box = map.getBoundingClientRect();
+  const x = (clientX - box.left) * MAP_W / box.width;
+  const y = (clientY - box.top) * MAP_W / box.width;
+  let best = null, bestD = reach;
+  for (const p of PLACES) {
+    const d = Math.hypot(p.x - x, p.y - y);
+    if (d < bestD) { best = p; bestD = d; }
+  }
+  return best;
+}
+
+document.addEventListener("click", e => {
+  if (!mapbox.contains(e.target)) closeCard(false);
+});
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (chosen) closeCard(true);
+  else if (zoomed) zoomOut();
+});
+
+/* ---------- layout ---------- */
+// The map is as wide as the page, but not taller than the frame (and never under 700 px when it has names).
+function mapWidth(stagePx, framePx) {
+  if (stagePx < NAMES_FROM) return stagePx;
+  return Math.min(stagePx, Math.max(NAMES_FROM, Math.floor((framePx - 76) * 1.5)));
+}
+
+function draw() {
+  mapPx = zoomed ? ZOOM_PX : viewPx;
+  mapbox.style.width = viewPx + "px";
+  map.style.width = mapPx + "px";
+  bar.style.width = viewPx + "px";
+  hint.hidden = zoomed;             // the button takes the place of the hint, so the map does not jump
+  whole.hidden = !zoomed;
+  if ((mapPx >= NAMES_FROM) !== named) {
+    named = mapPx >= NAMES_FROM;
+    buildPlaces();
+  }
+  sizePlaces();
+}
+
+let last = "";
+function layout() {
+  const stagePx = stage.clientWidth;
+  if (!stagePx) return;
+  const key = stagePx + "x" + window.innerHeight;
+  if (key === last) return;
+  last = key;
+  if (finishMove) finishMove();
+
+  viewPx = mapWidth(stagePx, window.innerHeight);
+  zoomed = small() && (zoomed || chosen !== null);        // an open card stays open when the phone is turned
+  draw();
+  if (chosen) {
+    markPlace(chosen, true);
+    placeCard();
+    if (zoomed) centre(chosen.x, false);
+  }
+}
+
+// Wait for the next frame: changing sizes inside the observer itself causes the
+// browser message "ResizeObserver loop completed with undelivered notifications".
+let waiting = false;
+function layoutSoon() {
+  if (waiting) return;
+  waiting = true;
+  requestAnimationFrame(() => { waiting = false; layout(); });
+}
+
+layout();
+if ("ResizeObserver" in window) new ResizeObserver(layoutSoon).observe(stage);
+window.addEventListener("resize", layoutSoon);
+</script>
+</body>
+</html>
