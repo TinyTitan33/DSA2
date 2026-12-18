@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>What big-O really says</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#25272C;
+  --on-bg:#E4E1D6;
+  --panel:#FFFDF5;
+  --ink:#1E2024;
+  --muted:#5B5E66;
+  --sign:#FFD21F;
+  --on-sign:#1E2024;
+  --line:#6B5200;
+  --accent:#C62F2A;
+  --mark:#FFD21F;
+  --pale:#FFF1B8;
+  --pin:#FFD21F;
+  --on-pin:#1E2024;
+  --stamp:#565A63;
+  --hair:#DDD6C0;
+  --good:#1C6B3F;
+  --good-bg:#DFF0E3;
+  --bad:#B3261E;
+  --bad-bg:#FBE1DC;
+  --how:#4A4F9A;
+  --how-bg:#E6E7F6;
+  --glow:rgba(255,210,31,.35);
+  --edge:repeating-conic-gradient(#1E2024 0 25%,#FFD21F 0 50%) 0 0/12px 12px;
+  /* colours for the picture */
+  --sky:#DCE8EE;
+  --road:#3A3D44;
+  --crash:#C62F2A;
+  --paper:#FFFFFF;
+  --cap:#4A4F9A;
+  --low:#1F6F88;
+  --city:#5B5E66;
+  --body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --title:Bahnschrift,"DIN Alternate","DIN Next","Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
+  --code:ui-monospace,"Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.4 var(--body)}
+h1,h2,h3,p,pre,ul,ol{margin:0;padding:0}
+button,input{font:inherit;color:inherit;margin:0}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--mark);outline-offset:2px;box-shadow:0 0 0 2px var(--ink)}
+
+#app{width:100%;max-width:760px;margin:0 auto;padding:8px;display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.edge{height:8px;background:var(--edge)}
+.top{display:flex;align-items:center;gap:10px;color:#fff;padding:2px 2px 0}
+.top>div{flex:1;min-width:0}
+.pin{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--pin);color:var(--on-pin);border:3px solid #fff;font:700 18px/1 var(--title)}
+.top .where{font-size:13px;color:var(--on-bg);font-weight:600}
+.top h1{font:700 22px/1.15 var(--title)}
+.btn{min-height:44px;min-width:44px;padding:8px 14px;border:2px solid var(--ink);border-radius:8px;background:var(--panel);font-weight:600;line-height:1.2}
+.btn.small{font-size:14px;padding:6px 10px;color:var(--ink);border-color:#fff;flex:none}
+
+.strip{background:var(--panel);border-radius:10px;overflow:hidden;padding:0 12px 10px;display:flex;flex-direction:column;gap:8px}
+.strip .edge{margin:0 -12px 2px;flex:none}
+/* the rule hangs on the wall as an enamel sign */
+.sign{display:flex;align-items:center;justify-content:center;gap:10px;margin:-10px -12px 0;padding:9px 12px;background:var(--sign);color:var(--on-sign);
+  font:700 18px/1.2 var(--title);text-align:center;box-shadow:inset 0 0 0 3px var(--sign),inset 0 0 0 4.5px var(--on-sign)}
+.sign svg{flex:none}
+.say{display:flex;flex-direction:column;gap:8px}
+#feedback.good,#feedback.how,#feedback.bad{border-radius:6px;padding:6px 10px}
+#feedback.good{background:var(--good-bg)} #feedback.how{background:var(--how-bg)} #feedback.bad{background:var(--bad-bg)}
+.tag{font-weight:700}
+.good .tag{color:var(--good)} .bad .tag{color:var(--bad)} .how .tag{color:var(--how)}
+#big{font:700 21px/1.3 var(--code);text-align:center;white-space:pre-line}
+#task{font-size:19px;line-height:1.28;font-weight:700}
+#task.calm{font-weight:600;color:var(--muted)}
+#task.end{background:var(--mark);border-radius:6px;padding:8px 12px}
+#task:focus{outline:none}
+.answers{display:flex;flex-wrap:wrap;gap:8px}
+.answers:empty{display:none}
+.answers .btn{flex:0 1 auto;border-color:var(--line);text-align:left}
+.answers .btn.num{min-width:64px;text-align:center}
+.answers .btn.no{border-color:var(--bad);background:var(--bad-bg);color:var(--bad);text-decoration:line-through;cursor:default}
+
+.figure{background:var(--panel);border-radius:10px;overflow:hidden}
+#host{width:100%}
+#feedback{font-size:17px}
+/* taximeters and price signs */
+#meters{display:flex;justify-content:center;gap:8px;padding:8px 8px 4px}
+.meter{flex:1 1 0;min-width:0;max-width:300px;border:2px solid var(--ink);border-radius:8px;padding:4px 8px 6px;background:var(--paper)}
+.meter .name{display:flex;align-items:center;gap:6px;min-height:25px;font-weight:700;font-size:15px;line-height:1.15;white-space:nowrap}
+.meter .name svg{flex:none}
+.meter .in{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:42px}
+.meter .price{font-size:16px;font-weight:700;line-height:1.25}
+.meter .price span{display:block;white-space:nowrap}
+.meter output{flex:none;min-width:54px;padding:5px 7px;border-radius:5px;background:var(--ink);color:var(--mark);font:700 24px/1.1 var(--code);text-align:right}
+.meter.cab{background:var(--pale)}
+.meter.cap{border-color:var(--cap)} .meter.cap .name{color:var(--cap)}
+.meter.low{border-color:var(--low)} .meter.low .name{color:var(--low)}
+.pairs{border-collapse:collapse;width:100%}
+.pairs td{padding:5px 8px;border-top:1px solid var(--hair);width:50%}
+.pairs td+td{font-weight:700}
+#meters.narrow{gap:6px;padding:6px 6px 2px}
+.narrow .meter{padding:3px 6px 5px}
+.narrow .meter .price{font-size:15px}
+.narrow .meter output{min-width:46px;font-size:21px;padding:5px}
+#meters.tiny .name svg{display:none} #meters.tiny .name{font-size:14px}
+#meters.three .meter{flex:1 1 0;padding:3px 6px 5px} #meters.three .meter.cab{flex:1.6 1 0}
+#meters.three .name{font-size:13px} #meters.three.tiny .meter{padding:3px 4px 5px} #meters.three.tiny{gap:4px} #meters.three.tiny .name{font-size:12.5px} #meters.three .name svg{display:none}
+#meters.three .price{font-size:13px} #meters.three output{min-width:34px;font-size:17px;padding:4px}
+#meters.three.narrow .meter:not(.cab) .in{flex-direction:column;align-items:flex-start;gap:2px}
+@media (max-height:500px) and (min-width:560px){
+  .slide{display:flex;align-items:center;gap:10px;padding-top:2px} .slide label{flex:none;width:118px;font-size:15px} .slide .row{flex:1}
+  #extra:not(:empty){padding-bottom:4px}
+  .answers .btn{padding:6px 10px}
+}
+#host svg{display:block}
+#host text{font-family:var(--body);font-weight:700;fill:var(--ink);text-anchor:middle;pointer-events:none;user-select:none;-webkit-user-select:none}
+.move{transition:transform .7s ease}
+.still .move{transition:none}
+.hit{cursor:pointer}
+.hit:focus-visible{outline:3px solid var(--line);outline-offset:1px}
+.fresh{animation:appear .5s ease}
+.press{animation:press .45s ease-out;transform-box:fill-box;transform-origin:center}
+@keyframes press{0%{transform:scale(2.2) rotate(-25deg);opacity:0}60%{transform:scale(.9);opacity:1}100%{transform:none}}
+@keyframes appear{from{opacity:0}to{opacity:1}}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:center;font-size:13px;padding:7px 4px 8px}
+.legend:empty{display:none}
+#extra:not(:empty){padding-bottom:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+
+.slide{padding:6px 12px 0}
+.slide .row{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center}
+.slide .step{width:44px;height:44px;border:2px solid var(--ink);border-radius:8px;background:var(--panel);font-size:22px;font-weight:700;line-height:1;padding:0}
+.slide .step:disabled{opacity:.4;cursor:default}
+.slide label{display:block;font-weight:600;text-align:center}
+.slide input{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;background:transparent;cursor:pointer;touch-action:pan-y}
+.slide input::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:var(--mark);border:2px solid var(--ink)}
+.slide input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-12px;border-radius:50%;background:var(--line);border:2px solid var(--ink)}
+.slide input::-moz-range-track{height:6px;border-radius:5px;background:var(--mark);border:2px solid var(--ink)}
+.slide input::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--line);border:2px solid var(--ink)}
+.sum{display:flex;justify-content:center;align-items:flex-end;gap:8px;text-align:center;margin-top:8px;font-variant-numeric:tabular-nums}
+.sum b{display:block;font-size:17px}
+.sum small{display:block;font-size:14px;line-height:1.2;color:var(--muted)}
+.sum i{font-style:normal;font-weight:700;align-self:center}
+.sum .blank b{border:2px dashed var(--muted);border-radius:6px;min-width:56px;padding:2px 8px;color:var(--muted)}
+.sum .now b{border:3px solid var(--line);background:var(--mark);color:var(--ink)}
+
+.card{background:var(--panel);border-top:8px solid var(--mark);border-radius:10px;padding:10px 12px;display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.card h3{font:700 18px/1.2 var(--title)}
+.card pre{font:13px/1.5 var(--code);background:var(--panel);border:1px solid var(--hair);border-radius:6px;padding:8px;overflow-x:auto}
+
+
+.nav{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nav .btn{min-width:96px;min-height:48px;border-color:#fff}
+.stamps{display:flex;gap:3px}
+#next[hidden]{display:block !important;visibility:hidden}
+#next:disabled,#back:disabled{opacity:.45;cursor:default}
+#next.ready{background:var(--mark);border-color:var(--mark);color:var(--ink);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px var(--glow)}}
+
+@media (max-width:374px){
+  body{font-size:15px;line-height:1.32}
+  .top h1{font-size:17px}
+  .btn.small{font-size:13px;padding:6px 8px}
+  .strip{padding:0 10px 8px;gap:6px}
+  .strip .edge{margin:0 -10px 0;height:6px}
+  .pin{width:32px;height:32px}
+  .nav .btn{min-width:88px}
+  .say{gap:6px} .sign{margin:-6px -10px 0;font-size:16px;padding:8px} #task{font-size:17px} #feedback{font-size:16px} #big{font-size:18px}
+  .answers{gap:6px} .answers .btn{padding:6px 10px}
+  .answers .btn.num{min-width:50px}
+  .card pre{font-size:12px}
+}
+@media (max-width:459px){.city{display:none} .top h1{font-size:19px} .answers .btn{padding:8px 11px}}
+.sum{flex-wrap:nowrap}
+/* phone held sideways: text left, drawing right, both visible */
+@media (max-height:500px) and (min-width:560px){
+  #app{max-width:960px;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:start}
+  .top,.card,.nav{grid-column:1/-1}
+  .top h1{font-size:19px}
+}
+@media (prefers-reduced-motion:reduce){
+  .move{transition:none}
+  .fresh,.press,#next.ready{animation:none}
+}
+
+/* ===== look: yellow belongs to Meter Cab only ===== */
+:root{--rule:#1D4F91;--on-rule:#FFFFFF;--amber:#FFB21E}
+.top{padding:4px 2px 0}
+.top .where{font:600 14px/1.2 var(--body);color:var(--on-bg)}
+.top h1{font:700 23px/1.15 var(--title);letter-spacing:.01em}
+.strip{padding:12px 12px 12px}
+/* the rule is a city street sign */
+.sign{margin:0;border-radius:6px;background:var(--rule);color:var(--on-rule);justify-content:flex-start;text-align:left;
+  font:700 18px/1.25 var(--title);letter-spacing:.01em;box-shadow:inset 0 0 0 3px var(--rule),inset 0 0 0 5px var(--on-rule);padding:10px 14px}
+/* feedback is quiet; the question is the loud line */
+#feedback{font-size:16px;color:var(--muted)}
+#feedback.good,#feedback.how,#feedback.bad{background:none;border-radius:0;padding:1px 0 1px 10px;border-left:4px solid}
+#feedback.good{border-color:var(--good)} #feedback.bad{border-color:var(--bad)} #feedback.how{border-color:var(--how)}
+#feedback .tag{color:inherit} .good .tag{color:var(--good)} .bad .tag{color:var(--bad)} .how .tag{color:var(--how)}
+#task{font-size:19px;color:var(--ink)}
+#task.end{background:var(--good-bg);border-left:6px solid var(--good);border-radius:4px;padding:8px 12px}
+.answers .btn{border-color:var(--ink);background:#fff}
+/* progress dots and the Next button */
+.stamps{gap:8px;align-items:center}
+.dot{width:10px;height:10px;border-radius:50%;border:2px solid var(--on-bg)}
+.dot.over{background:var(--on-bg)}
+.dot.now{width:14px;height:14px;background:#fff;border-color:#fff}
+#next.ready{background:var(--good);border-color:var(--good);color:#fff;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(28,107,63,.45)}}
+/* slider: neutral track, the taxi colour only on the thumb */
+.slide input::-webkit-slider-runnable-track{background:var(--hair)}
+.slide input::-moz-range-track{background:var(--hair)}
+.slide input::-webkit-slider-thumb{background:var(--mark)}
+.slide input::-moz-range-thumb{background:var(--mark)}
+.sum .now b{border-color:var(--rule);background:#fff;color:var(--rule)}
+/* the taximeter face */
+.meter{border-radius:6px}
+.meter output{min-width:0;padding:6px 7px;border-radius:5px;background:var(--ink);line-height:0;box-shadow:inset 0 0 0 2px #3C3F46}
+.digits{display:block;height:28px;width:auto}
+.digits .on{fill:var(--amber)} .digits .off{fill:var(--amber);opacity:.1}
+.narrow .meter output{padding:5px 6px} .narrow .digits{height:23px}
+#meters.three output{padding:4px 5px} #meters.three .digits{height:17px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:374px){.top h1{font-size:18px} .top .where{font-size:13px} .sign{font-size:15px;padding:6px 10px;box-shadow:inset 0 0 0 2px var(--rule),inset 0 0 0 3.5px var(--on-rule)} .strip{padding:8px 10px;gap:6px} #task{font-size:17px}}
+#meters.tiny .digits{height:19px} #meters.tiny output{padding:4px} #meters.tiny .meter .price{font-size:14px} #meters.three.tiny .digits{height:15px}
+@media (prefers-reduced-motion:reduce){#next.ready{animation:none}}
+</style>
+</head>
+<body>
+<main id="app">
+  <header class="top">
+    <div><p class="where" id="where"></p><h1 id="title" tabindex="-1"></h1></div>
+    <button class="btn small" id="restart" type="button">Restart step</button>
+  </header>
+  <section class="strip" id="strip" aria-label="What to do">
+    <p class="sign" id="rule"></p>
+    <div class="say" aria-live="polite">
+      <p id="feedback"></p>
+      <p id="big" hidden></p>
+      <p id="task" tabindex="-1"></p>
+    </div>
+    <div class="answers" id="answers"></div>
+  </section>
+  <section class="figure" aria-label="Drawing">
+    <div id="meters"></div>
+    <div id="host"></div>
+    <div id="extra"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+  <section class="card" id="card" hidden></section>
+  <nav class="nav" aria-label="Steps">
+    <button class="btn" id="back" type="button">Back</button>
+    <div class="stamps" id="stamps" aria-hidden="true"></div>
+    <button class="btn" id="next" type="button">Next</button>
+  </nav>
+</main>
+
+<script>
+"use strict";
+const PLACE = "Taxi stand";
+
+/* =====================================================================
+   THE FRAME
+   ===================================================================== */
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+function svg(tag, attrs, ...kids) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  e.append(...kids);
+  return e;
+}
+function h(tag, cls, ...kids) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  e.append(...kids);
+  return e;
+}
+const calm = window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches;
+let byKeyboard = false;
+addEventListener("keydown", () => { byKeyboard = true; }, true);
+addEventListener("pointerdown", () => { byKeyboard = false; }, true);
+
+/* ---------- strip ---------- */
+let run = 0;                       // changes when a step starts, so old steps stop
+const alive = r => r === run;
+
+/* the rule on the sign. pics = small SVG icons, optional */
+function rule(text, ...pics) {
+  $("rule").replaceChildren(...pics, h("span", "", text));
+}
+function feedback(kind, text) {
+  const TAG = { good: "✓ Right! ", bad: "✕ Not quite. ", how: "Here’s how: ", plain: "" };
+  $("feedback").className = kind;
+  $("feedback").replaceChildren(...(TAG[kind] ? [h("span", "tag", TAG[kind])] : []), text);
+  $("feedback").hidden = !text;
+  keepHeight();
+}
+/* a formula or a sum, large on its own line */
+function big(text) {
+  $("big").textContent = text;
+  $("big").hidden = !text;
+  keepHeight();
+}
+/* look: "" = something to do, "calm" = just watch, "end" = what you found out */
+function task(text, look = "") {
+  $("task").textContent = text;
+  $("task").className = look;
+  $("answers").replaceChildren();
+  if (byKeyboard) $("task").focus({ preventScroll: true });
+  keepHeight();
+}
+/* the strip never shrinks inside a step, so the drawing does not jump */
+let stripMax = 0;
+function keepHeight() {
+  const s = $("strip");
+  stripMax = Math.max(stripMax, s.offsetHeight);
+  s.style.minHeight = stripMax + "px";
+}
+function freeHeight() { stripMax = 0; $("strip").style.minHeight = ""; }
+
+function pause(ms) {
+  const r = run;
+  return new Promise(ok => setTimeout(() => { if (alive(r)) ok(); }, calm ? Math.min(ms, 350) : ms));
+}
+/* answers come in a new order each time, but numbers never run from small to large */
+function mixed(list) {
+  const out = [...list];
+  const num = o => { const m = String(o.t).replace(/,/g, "").match(/\d+(\.\d+)?/); return m ? Number(m[0]) : NaN; };
+  const rising = () => out.every((o, i) => !i || num(o) > num(out[i - 1]));
+  do { for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; } } while (rising());
+  return out;
+}
+/* question. The first option is the right one; every other option says why it is wrong.
+   Gives "good", or "how" after the second wrong answer. */
+function ask(text, right, wrongs, cls = "") {
+  task(text);
+  const list = mixed([{ t: right }, ...wrongs.map(([t, why]) => ({ t, why }))]);
+  let misses = 0;
+  return new Promise(ok => {
+    $("answers").replaceChildren(...list.map(o => {
+      const b = h("button", "btn " + (cls || (String(o.t).length < 10 ? "num" : "")), String(o.t));
+      b.type = "button";
+      b.addEventListener("click", () => {
+        if (b.classList.contains("no")) return;
+        if (!o.why) { $("answers").replaceChildren(); ok("good"); return; }
+        if (++misses === 2) { $("answers").replaceChildren(); ok("how"); return; }
+        b.classList.add("no");
+        b.setAttribute("aria-disabled", "true");
+        feedback("bad", o.why);
+      });
+      return b;
+    }));
+    keepHeight();
+  });
+}
+/* a guess: every answer is accepted and checked later on screen */
+function guess(text, options) {
+  task(text);
+  return new Promise(ok => {
+    $("answers").replaceChildren(...options.map(t => {
+      const b = h("button", "btn", t);
+      b.type = "button";
+      b.addEventListener("click", () => { $("answers").replaceChildren(); ok(t); });
+      return b;
+    }));
+    keepHeight();
+  });
+}
+
+function makeTap(node, label, fn) {
+  node.classList.add("hit");
+  node.setAttribute("role", "button");
+  node.setAttribute("tabindex", "0");
+  node.setAttribute("aria-label", label);
+  node.addEventListener("click", fn);
+  node.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); } });
+}
+/* ---------- one slider (the only control a step may have) ---------- */
+/* dragging is true while a picture function is called by the slider: then jump, don't animate */
+let dragging = false;
+/* values: the list of allowed values. show: value -> text. onMove: called at the start and after every move. */
+function slider({ label, values, start, show = String, onMove }) {
+  const mine = run, out = h("span", ""), input = h("input");
+  let at = Math.max(0, values.indexOf(start)), best = at;
+  const waiting = [];
+  input.type = "range"; input.min = 0; input.max = values.length - 1; input.step = 1; input.value = at; input.id = "control";
+  const name = h("label", "", label + ": ", out); name.htmlFor = "control";
+  const less = h("button", "step", "−"), more = h("button", "step", "+");
+  less.type = more.type = "button";
+  less.setAttribute("aria-label", "Less: " + label); more.setAttribute("aria-label", "More: " + label);
+  function set(i) {
+    if (!alive(mine)) return;
+    at = Math.max(0, Math.min(values.length - 1, i));
+    best = Math.max(best, at);
+    input.value = at;
+    out.textContent = show(values[at]);
+    input.setAttribute("aria-valuetext", show(values[at]));
+    less.disabled = at === 0; more.disabled = at === values.length - 1;
+    dragging = true; onMove(values[at]); dragging = false;
+    for (const w of waiting) if (best >= w.i) w.ok();
+  }
+  input.addEventListener("input", () => set(Number(input.value)));
+  less.addEventListener("click", () => set(at - 1));
+  more.addEventListener("click", () => set(at + 1));
+  $("extra").replaceChildren(h("div", "slide", name, h("div", "row", less, input, more)));
+  set(at);
+  return {
+    /* resolves when the student has moved the slider to this value or past it */
+    reach: v => new Promise(ok => { const i = values.indexOf(v); if (best >= i) ok(); else waiting.push({ i, ok }); }),
+    set: v => set(values.indexOf(v)),
+    remove: () => $("extra").replaceChildren()
+  };
+}
+/* ---------- a sentence with blanks under the picture ---------- */
+/* items: "=" for a sign, [value, label] for a number, [null, label] for a blank, [null, label, true] for the blank to fill now */
+function blanks(...items) {
+  $("extra").replaceChildren(h("div", "sum", ...items.map(x => typeof x === "string" ? h("i", "", x)
+    : h("span", x[0] === null ? (x[2] ? "blank now" : "blank") : "", h("b", "", x[0] === null ? "?" : String(x[0])), h("small", "", x[1])))));
+}
+/* ---------- for the pictures ---------- */
+const hostWidth = () => Math.max(230, $("host").clientWidth);
+const lower = t => t[0].toLowerCase() + t.slice(1);
+const fmt = (x, d = 0) => x.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+
+/* progress: one small plate per step, crossed when done */
+function drawStamps() {
+  $("stamps").replaceChildren(...STEPS.map((_, i) => h("span", i === current ? "dot now" : done.has(i) ? "dot over" : "dot")));
+}
+function card(title, ...kids) {
+  $("card").replaceChildren(h("h3", "", title), ...kids);
+  $("card").hidden = false;
+}
+const para = (...k) => h("p", "", ...k);
+const bold = t => h("strong", "", t);
+
+/* =====================================================================
+   THE PICTURE
+   Top: taximeters and price signs (HTML). Below: one graph (SVG).
+   The graph has the same scale in every step. The price is T(n) = a · n + b,
+   the price cap is cap · n, the lowest price is low · n.
+   ===================================================================== */
+const S = (() => {
+  const MAXN = 25, MAXV = 100, TICKS = 21, LANE = 23, ROAD = 6;
+  let st = null, finishNow = null, seenH = innerHeight;
+
+  /* ---------- movement: numbers in st glide to new values ---------- */
+  function glide(goal, ms) {
+    if (finishNow) finishNow();
+    if (calm || dragging || ms <= 0) { Object.assign(st, goal); draw(); return Promise.resolve(); }
+    const from = {}, mine = run, t0 = performance.now();
+    for (const k in goal) from[k] = st[k];
+    return new Promise(ok => {
+      let over = false;
+      const end = () => { over = true; finishNow = null; Object.assign(st, goal); draw(); ok(); };
+      finishNow = end;
+      const frame = now => {
+        if (over || !alive(mine)) return;
+        const t = Math.min(1, Math.max(0, (now - t0) / ms)), e = t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
+        if (t >= 1) { end(); return; }
+        for (const k in goal) st[k] = from[k] + (goal[k] - from[k]) * e;
+        draw();
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    });
+  }
+
+  /* ---------- sizes ---------- */
+  function sizes() {
+    const w = hostWidth(), flat = seenH <= 500 && innerWidth >= 560;      // flat = phone held sideways
+    const H = flat ? Math.max(165, seenH - 195) : w < 480 ? Math.max(178, Math.min(260, seenH - 505)) : Math.max(205, Math.min(330, seenH - 450));
+    const left = 36, right = w < 480 ? 64 : 76, top = 27, lanes = st.two && H >= 200 ? 2 : 1;      // no room for a second lane in a low picture
+    const zero = H - TICKS - LANE * lanes - ROAD;
+    return { w, H, left, right, top, zero, lanes, x1: w - right,
+      X: n => left + n / MAXN * (w - left - right),
+      Y: v => zero - v / MAXV * (zero - top) };
+  }
+
+  /* ---------- small drawings ---------- */
+  function plate(x, y, text, o = {}) {
+    const a = text.length * 7.6 + 14, x0 = o.side === "left" ? x - a : o.side === "right" ? x : x - a / 2;
+    return svg("g", {}, svg("rect", { x: x0, y: y - 11, width: a, height: 22, rx: 5, fill: o.fill || "var(--paper)", stroke: o.line || "var(--ink)", "stroke-width": 1.8 }),
+      svg("text", { x: x0 + a / 2, y: y + 5, "font-size": 14, style: `fill:${o.ink || "var(--ink)"}` }, text));
+  }
+  /* the wheels stand on y = 0 */
+  function taxi(x, y, yellow) {
+    const body = yellow ? "var(--mark)" : "var(--paper)", ink = { stroke: "var(--ink)", "stroke-width": 1.8, "stroke-linejoin": "round" };
+    const g = svg("g", { transform: `translate(${x} ${y - 21}) scale(.84)` },
+      svg("path", { d: "M-15 11L-11 2H9L16 11Z", fill: "var(--sky)", ...ink }),
+      svg("path", { d: "M-1 2V11", ...ink }),
+      svg("rect", { x: -6, y: -3, width: 11, height: 5, rx: 1.5, fill: "var(--mark)", ...ink }),
+      svg("path", { d: "M-24 20V13q0 -3 3 -3H18q7 1 7 6v4z", fill: body, ...ink }));
+    for (let i = 0; i < 9; i++) g.append(svg("rect", { x: -18 + i * 4, y: i % 2 ? 15.5 : 13, width: 4, height: 2.5, fill: "var(--ink)" }));
+    for (const c of [-13, 13]) g.append(svg("circle", { cx: c, cy: 20, r: 5, fill: "var(--ink)" }), svg("circle", { cx: c, cy: 20, r: 2, fill: "var(--paper)" }));
+    return g;
+  }
+
+  /* ---------- a taximeter face: amber segment digits, drawn, not a font ---------- */
+  const SEG = { a: [2, 0, 9, 3], b: [10, 1.5, 3, 9.5], c: [10, 12.5, 3, 9.5], d: [2, 21, 9, 3], e: [0, 12.5, 3, 9.5], f: [0, 1.5, 3, 9.5], g: [2, 10.5, 9, 3] };
+  const LIT = { 0: "abcdef", 1: "bc", 2: "abged", 3: "abgcd", 4: "fgbc", 5: "afgcd", 6: "afgedc", 7: "abc", 8: "abcdefg", 9: "abcdfg", "?": "abge" };
+  function face(text) {
+    const cells = text.padStart(3, " ").slice(-3), e = svg("svg", { viewBox: "-3 -3 56 30", "aria-hidden": "true", class: "digits" });
+    [...cells].forEach((ch, i) => {
+      const g = svg("g", { transform: `translate(${i * 17} 0) skewX(-6)` }), on = LIT[ch] || "";
+      for (const k in SEG) { const [x, y, w, hh] = SEG[k]; g.append(svg("rect", { x, y, width: w, height: hh, rx: 1.2, class: on.includes(k) ? "on" : "off" })); }
+      e.append(g);
+    });
+    return e;
+  }
+
+  /* ---------- the taximeters and signs above the graph ---------- */
+  function drawMeters() {
+    const val = v => st.hidden ? "?" : String(Math.round(v)), n = st.n, box = [];
+    const add = (cls, name, lines, v, car) => {
+      const head = h("p", "name", ...(car ? [svg("svg", { width: 42, height: 24, viewBox: "-22 -23 44 25", "aria-hidden": "true" }, taxi(0, 0, car === "yellow"))] : []), name);
+      box.push(h("div", "meter " + cls, head, h("div", "in", h("p", "price", ...lines.map(t => h("span", "", t))), h("output", "", face(val(v)), h("span", "sr", val(v))))));
+    };
+    if (st.low !== null) add("low", st.algo ? `Lowest ${st.lowTo}n` : "Lowest price", [`${st.lowTo} per km`], st.low * n);
+    add("cab", st.algo ? `T(n) = ${st.a}n + ${st.b}` : st.name, [`${st.b} to start`, `+ ${st.a} per km`], st.a * n + st.b, "yellow");
+    if (st.two) add("other", "City Cab", ["3 per km"], city(n), "white");
+    if (st.cap !== null) add("cap", st.algo ? `Cap ${st.capTo}n` : "Price cap", [`${st.capTo} per km`], st.cap * n);
+    const room = hostWidth();
+    $("meters").className = (box.length > 2 && room < 560 ? "three " : "") + (room < 480 ? "narrow " : "") + (room < 330 ? "tiny" : "");
+    $("meters").replaceChildren(...box);
+  }
+
+  /* ---------- the graph ---------- */
+  function drawGraph(root, g) {
+    const { a, b, n, cap, low } = st, T = k => a * k + b, C = k => cap * k, L = k => low * k;
+    const seg = (f, p, q) => `M${g.X(p)} ${g.Y(f(p))}L${g.X(q)} ${g.Y(f(q))}`;
+    const box = svg("clipPath", { id: "box" }, svg("rect", { x: g.left, y: g.top - 3, width: g.x1 - g.left + 3, height: g.zero - g.top + 3 }));
+    const art = svg("g", { "clip-path": "url(#box)" });
+    root.append(svg("defs", {}, box));
+
+    /* quiet grid */
+    for (const v of [0, 50, 100]) root.append(svg("line", { x1: g.left, x2: g.x1, y1: g.Y(v), y2: g.Y(v), stroke: v ? "var(--hair)" : "var(--ink)", "stroke-width": v ? 1.5 : 2 }),
+      svg("text", { x: g.left - 7, y: g.Y(v) + 4.5, "font-size": 13, style: "text-anchor:end" }, String(v)));
+    root.append(svg("line", { x1: g.left, x2: g.left, y1: g.top, y2: g.zero, stroke: "var(--ink)", "stroke-width": 2 }),
+      svg("text", { x: 4, y: 13, "font-size": 13, style: "text-anchor:start" }, st.algo ? "steps" : "price"));
+    root.append(art);
+
+    /* green: the price is not over the cap from here on */
+    if (st.shade > 0) {
+      const x = g.X(st.from);
+      art.append(svg("rect", { x, y: g.top, width: g.x1 - x + 3, height: g.zero - g.top, fill: "var(--good-bg)", opacity: st.shade }));
+    }
+    if (st.band > 0) art.append(svg("path", { d: `M${g.X(st.from)} ${g.Y(C(st.from))}L${g.X(MAXN)} ${g.Y(C(MAXN))}V${g.Y(L(MAXN))}L${g.X(st.from)} ${g.Y(L(st.from))}z`, fill: "var(--mark)", opacity: .5 * st.band }));
+    if (st.shade > 0) art.append(svg("line", { x1: g.X(st.from), x2: g.X(st.from), y1: g.top, y2: g.zero, stroke: "var(--good)", "stroke-width": 2.5, "stroke-dasharray": "6 4", opacity: st.shade }));
+
+    /* the lines, each with its name at the end */
+    const names = [], rope = (f, to, text, color, inner) => {
+      if (to <= 0) return;
+      art.append(svg("path", { d: seg(f, 0, to), stroke: color, "stroke-width": inner ? 6 : 4, fill: "none" }));
+      if (inner) art.append(svg("path", { d: seg(f, 0, to), stroke: inner, "stroke-width": 3, fill: "none" }));
+      const stop = f(to) > MAXV ? MAXV : f(to);
+      names.push({ x: g.X(to) + 10, y: g.Y(stop) + 5, text, color: inner ? "var(--ink)" : color });
+    };
+    if (low !== null) rope(L, MAXN * st.lowGrow, st.algo ? `${st.lowTo}n` : "lowest", "var(--low)");
+    if (st.two) rope(city, st.seen, "City", "var(--city)");
+    if (cap !== null) rope(C, MAXN * st.capGrow, st.algo ? `cap ${st.capTo}n` : "cap", "var(--cap)");
+    if (!st.hidden) rope(T, st.two ? st.seen : MAXN, st.algo ? "T(n)" : "Meter", "var(--ink)", "var(--mark)");
+    /* red: rides where the price is below the lowest price */
+    if (low !== null && low > a && st.lowGrow === 1) { const x = b / (low - a); if (x < MAXN) art.append(svg("path", { d: seg(T, x, MAXN), stroke: "var(--crash)", "stroke-width": 5, fill: "none" })); }
+    names.sort((p, q) => p.y - q.y);
+    for (let i = 1; i < names.length; i++) names[i].y = Math.max(names[i].y, names[i - 1].y + 17);
+    /* no name may slide down into the numbers */
+    for (let i = names.length - 1, low = g.zero - 3; i >= 0; i--, low -= 17) names[i].y = Math.min(names[i].y, low);
+
+    /* this ride */
+    const x = g.X(n), y = g.Y(T(n));
+    if (!st.hidden) {
+      root.append(svg("line", { x1: x, x2: x, y1: g.zero, y2: Math.min(y, st.two ? g.Y(city(n)) : y), stroke: "var(--ink)", "stroke-width": 1.8, "stroke-dasharray": "3 3" }));
+      /* the gap between the price and the line it is compared with */
+      const other = st.gap === "cap" && cap !== null && st.capGrow === 1 ? C(n) : st.gap === "low" && low !== null ? L(n) : null;
+      if (other !== null) {
+        const d = T(n) - other, size = Math.round(Math.abs(d)), bad = st.gap === "cap" ? d > .01 : d < -.01, color = bad ? "var(--crash)" : "var(--good)";
+        const y2 = g.Y(Math.min(other, MAXV + 2));
+        if (size) root.append(svg("rect", { x: x - 4.5, y: Math.min(y, y2), width: 9, height: Math.abs(y - y2), fill: color, stroke: "var(--paper)", "stroke-width": 1.5 }));
+        const text = !size ? "equal" : `${size} ${d > 0 ? (st.gap === "cap" ? "over" : "above") : (st.gap === "cap" ? "under" : "below")}`;
+        /* on the left above the lines, or on the right below them when there is no room */
+        const wide = text.length * 7.6 + 14, high = Math.min(y, y2), deep = Math.max(y, y2);
+        root.append(x - 10 - wide > g.left + 2 ? plate(x - 10, Math.max(g.top + 11, high - 9), text, { side: "left", line: color, ink: color })
+          : plate(x + 12, Math.min(g.zero - 12, deep + 12), text, { side: "right", line: color, ink: color }));
+        root.append(svg("circle", { cx: x, cy: y2, r: 4.5, fill: st.gap === "cap" ? "var(--cap)" : "var(--low)", stroke: "var(--paper)", "stroke-width": 1.5 }));
+      }
+      if (st.two) root.append(svg("circle", { cx: x, cy: g.Y(city(n)), r: 5.5, fill: "var(--city)", stroke: "var(--paper)", "stroke-width": 1.5 }));
+      root.append(svg("circle", { cx: x, cy: y, r: 5.5, fill: "var(--mark)", stroke: "var(--ink)", "stroke-width": 2 }));
+    }
+    for (const t of names) root.append(svg("text", { x: t.x, y: t.y, "font-size": 14, style: `text-anchor:start;fill:${t.color};stroke:var(--panel);stroke-width:4px;paint-order:stroke` }, t.text));
+    if (st.shade > .5) { const t = st.algo ? `n₀ = ${st.fromTo}` : `from ${st.fromTo} km`; root.append(plate(g.X(st.from), 13, t, { line: "var(--good)", ink: "var(--good)" })); }
+
+    /* distance, road and taxi */
+    const ty = g.zero + 16;
+    for (let k = 0; k <= MAXN; k += 5) if (Math.abs(g.X(k) - x) > 24) root.append(svg("text", { x: g.X(k), y: ty, "font-size": 13 }, String(k)));
+    root.append(plate(x, g.zero + 12, String(Math.round(n)), { fill: "var(--mark)" }), svg("text", { x: g.x1 + 22, y: ty, "font-size": 14, style: "text-anchor:start" }, st.algo ? "n" : "km"));
+    const ry = g.H - ROAD;
+    root.append(svg("rect", { x: 0, y: g.zero + TICKS + 3, width: g.w, height: g.H, fill: "var(--road)" }));
+    for (let i = 0; i < g.lanes; i++) root.append(svg("line", { x1: 0, x2: g.w, y1: ry - i * LANE + 2, y2: ry - i * LANE + 2, stroke: "var(--paper)", "stroke-width": 1.6, "stroke-dasharray": "12 10", opacity: .7 }));
+    root.append(taxi(x, ry - (g.lanes - 1) * LANE + 1, true));
+    if (g.lanes === 2) root.append(taxi(x, ry + 1, false));
+
+    if (st.hidden) return `A graph of the price for each distance. The ride is ${n} km. The prices are still hidden.`;
+    return `Distance ${Math.round(n)}. Price ${Math.round(T(n))}.` + (st.two ? ` City Cab costs ${Math.round(city(n))}.` : "")
+      + (cap !== null ? ` The cap there is ${Math.round(C(n))}.` : "") + (low !== null ? ` The lowest price there is ${Math.round(L(n))}.` : "");
+  }
+
+  function draw() {
+    if (!st) return;
+    drawMeters();
+    const g = sizes(), root = svg("svg", { width: g.w, height: g.H, viewBox: `0 0 ${g.w} ${g.H}`, role: "img" });
+    root.setAttribute("aria-label", drawGraph(root, g));
+    $("host").replaceChildren(root);
+  }
+
+  return {
+    clear() { finishNow = null; st = null; $("host").replaceChildren(); $("meters").replaceChildren(); },
+    redraw() { seenH = innerHeight; draw(); },
+    /* a taxi that costs b to start and a per km, after n km */
+    scene(o) {
+      st = { name: "Meter Cab", a: 2, b: 12, n: 4, two: false, hidden: false, algo: false, seen: 0,
+        cap: null, capTo: null, capGrow: 0, low: null, lowTo: null, lowGrow: 0, gap: "", shade: 0, from: 0, fromTo: 0, band: 0, ...o };
+      draw();
+    },
+    set(o) { Object.assign(st, o); draw(); },
+    drive(n, ms = 900) {
+      const seen = Math.max(st.seen, n);
+      return glide({ n, seen }, ms);
+    },
+    /* the first cap grows out of zero; later caps tilt to the new value */
+    cap(c) {
+      st.capTo = c;
+      if (st.cap === null) { st.cap = c; return glide({ capGrow: 1 }, 900); }
+      return glide({ cap: c }, 800);
+    },
+    low(d) {
+      st.lowTo = d;
+      if (st.low === null) { st.low = d; st.lowGrow = 1; draw(); return Promise.resolve(); }
+      return glide({ low: d }, dragging ? 0 : 700);
+    },
+    /* green from n on */
+    holds(n) {
+      st.fromTo = n;
+      if (!st.shade) st.from = n;
+      return glide({ shade: 1, from: n }, 700);
+    },
+    band() { return glide({ band: 1 }, 600); }
+  };
+})();
+
+/* =====================================================================
+   THE STEPS
+   ===================================================================== */
+const meter = n => 2 * n + 12;      // Meter Cab: 12 to start, 2 per km
+const city = n => 3 * n;            // City Cab: 3 per km
+const fresh = n => 3 * n + 8;       // the new taxi in step 5
+const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+const km = n => `${n} km`;
+
+const STEPS = [
+  { title: "Two taxis", go: stepTaxis },
+  { title: "The price cap", go: stepCap },
+  { title: "A cap that’s too low", go: stepTooLow },
+  { title: "Add a lowest price", go: stepLowest },
+  { title: "A new taxi", go: stepNew }
+];
+
+async function stepTaxis() {
+  rule("A taximeter adds up the price of a ride");
+  S.scene({ two: true, hidden: true, n: 4 });
+  feedback("plain", "Each meter below shows how its taxi counts the price.");
+  let r = await ask("You ride 4 km. Which taxi is cheaper?", "City Cab",
+    [["Meter Cab", "Meter Cab takes 12 before it even moves. Add 2 for every km."], ["Same price", "Work out both: 12 + 2 × 4 and 3 × 4."]]);
+  S.set({ hidden: false, seen: 4 });
+  feedback(r, `City Cab costs ${city(4)}, Meter Cab costs ${meter(4)}.`);
+  r = await ask("Now you ride 20 km. Which taxi is cheaper?", "Meter Cab",
+    [["City Cab", "City Cab takes 3 for every km. With 20 km that makes 60."], ["Same price", "Work out both: 12 + 2 × 20 and 3 × 20."]]);
+  feedback(r, `Meter Cab costs ${meter(20)}, City Cab costs ${city(20)}. The order has changed!`);
+  task("Watch the meters run …", "calm");
+  await S.drive(20, 2200);
+  slider({ label: "Distance", values: range(1, 25), start: 20, show: km, onMove: n => S.drive(n) });
+  r = await ask("Drag the distance. When do both cost the same?", "At 12 km",
+    [["At 10 km", `At 10 km the prices are ${meter(10)} and ${city(10)}. City Cab is still cheaper.`], ["At 15 km", `At 15 km the prices are ${meter(15)} and ${city(15)}. City Cab already costs more.`]]);
+  $("extra").replaceChildren();
+  feedback(r, `At 12 km both taxis cost ${city(12)}.`);
+  task("Watch: back to 12 km …", "calm");
+  await S.drive(12);
+  finish("From 12 km on, Meter Cab never costs more than City Cab. Big-O uses the same idea: from some point on.");
+}
+
+async function stepCap() {
+  rule("Price cap: the most a ride may cost");
+  S.scene({ n: 3 });
+  feedback("plain", "New city rule: a ride may cost at most 3 per km. This limit is the price cap.");
+  task("Watch: the cap appears …", "calm");
+  await S.cap(3);
+  S.set({ gap: "cap" });
+  slider({ label: "Distance", values: range(1, 25), start: 3, show: km, onMove: n => S.drive(n) });
+  let r = await ask("Drag the distance. From how many km on is Meter Cab’s price no longer over the cap?", "12 km",
+    [["5 km", `At 5 km the price is ${meter(5)}, but the cap is only ${city(5)}.`], ["10 km", `At 10 km the price is ${meter(10)} and the cap ${city(10)}. Still 2 over.`]]);
+  $("extra").replaceChildren();
+  feedback(r, "At 12 km both are 36. On longer rides the cap rises faster than the price.");
+  task("Watch a longer ride …", "calm");
+  await S.drive(12, 600);
+  await S.holds(12);
+  await S.drive(22, 1300);
+  r = await ask("The city raises the cap to 4 per km. When does the price stop being over the cap now?", "Before 12 km",
+    [["After 12 km", "A higher cap allows a higher price, so shorter rides are fine too."], ["Still at 12 km", `At 12 km the new cap is ${4 * 12} and the price only ${meter(12)}. That is already well under the cap.`]]);
+  feedback(r, "It stops at 6 km now: there the price and the cap are both 24.");
+  task("Watch the cap move up …", "calm");
+  await S.cap(4);
+  await S.holds(6);
+  await S.drive(6);
+  freeHeight();
+  rule("Distance = input size n, price = steps T(n)");
+  S.set({ algo: true });
+  r = await ask("Think of T(n) as the steps of an algorithm. What does the “12 to start” stand for?", "Work done once",
+    [["Work for every item", "That is the 2 per km: it is added again and again as n grows."], ["The input size", "The input size is the distance n. The 12 is the same for every n."]]);
+  feedback(r, "12 steps once, for example before a loop. Then 2 steps for every item.");
+  card("From taxi to algorithm", pairs(["Distance in km", "input size n"], ["Price of the ride", "number of steps T(n)"], ["12 to start", "work done once"], ["2 per km", "work for every item"], ["Cap: 4 per km", "c · n with c = 4"], ["From 6 km on", "n₀ = 6"]));
+  finish("From n₀ = 6 on, T(n) never goes above 4n. We write T(n) = O(n).");
+}
+function pairs(...rows) {
+  return h("table", "pairs", h("tbody", "", ...rows.map(([a, b]) => h("tr", "", h("td", "", a), h("td", "", b)))));
+}
+
+async function stepTooLow() {
+  rule("O(n): T(n) ≤ c · n from some n₀ on");
+  S.scene({ algo: true, n: 5 });
+  feedback("plain", "Now the city lowers the cap to only 2 per km.");
+  const g = await guess("Will Meter Cab’s price ever be as low as the cap?", ["Yes, on long rides", "Yes, on short rides", "No, never"]);
+  feedback("plain", `Your guess: ${lower(g)}. Let’s check.`);
+  freeHeight();
+  task("Watch: the cap appears …", "calm");
+  await S.cap(2);
+  S.set({ gap: "cap" });
+  const s = slider({ label: "Distance n", values: range(1, 25), start: 5, show: km, onMove: n => S.drive(n) });
+  task("Drag the distance to 25 km. Watch the red bar.");
+  await s.reach(25);
+  feedback("plain", `${g.startsWith("No") ? "You guessed it: it never is" : "It never is"}. The price is 12 over on every ride.`);
+  const r = await ask("You ride n = 1,000,000 km. How much is the price over the cap?", "12",
+    [["0", "Take the cap away from the price: 2n + 12 − 2n. What is left?"], ["2,000,000", "That is the cap itself. How much more than that does the ride cost?"], ["12,000,000", "The 12 is paid once per ride, not once per km."]]);
+  $("extra").replaceChildren();
+  feedback(r, "2n + 12 − 2n = 12, for every n. The start fee never goes away.");
+  finish("T(n) is always over 2n. But the caps 3n and 4n worked, and one cap that works is enough for O(n).");
+}
+
+async function stepLowest() {
+  rule("Ω: a price T(n) never goes below");
+  S.scene({ algo: true, n: 20, gap: "low" });
+  feedback("plain", "Now the city also sets a lowest price: no ride may cost less than this.");
+  slider({ label: "Lowest price", values: [1, 2, 3, 4], start: 1, show: d => `${d} per km`, onMove: d => S.low(d) });
+  let r = await ask("Drag the lowest price. How high can it go before some rides cost less?", "2 per km",
+    [["1 per km", "No ride costs less than 1 per km, but the lowest price can go higher."], ["3 per km", "Look at the red part: after 12 km the taxi costs less than 3 per km."]]);
+  $("extra").replaceChildren();
+  feedback(r, "The price is always 12 above 2n. We write T(n) = Ω(n).");
+  task("Watch: the cap 3n comes back …", "calm");
+  await S.low(2);
+  S.set({ gap: "" });
+  await S.cap(3);
+  await S.holds(12);
+  await S.band();
+  rule("Θ: cap and lowest price, same shape");
+  r = await ask("All three are true for our taxi. Which one tells us the most about T(n)?", "T(n) = Θ(n)",
+    [["T(n) = O(n²)", "True, but that cap is far too high. It doesn’t say how close the price comes."], ["T(n) = Ω(1)", "True, but it only says that there is at least some work."]]);
+  feedback(r, "Θ(n) gives a cap and a lowest price, and both grow like n.");
+  card("In Java",
+    h("pre", "", "int total = 0;\nfor (int x : a)            // n steps\n  total += x;\n\nint pairs = 0;\nfor (int x : a)            // n × n steps\n  for (int y : a)\n    if (x == y) pairs++;"),
+    para("Together about ", bold("n² + n"), " steps. The bigger part decides: ", bold("Θ(n²)"), "."));
+  finish("From n₀ on, the price stays between the two lines. That’s what Θ means.");
+}
+
+async function stepNew() {
+  rule("Show that T(n) = 3n + 8 is O(n)");
+  S.scene({ algo: true, a: 3, b: 8, n: 2 });
+  blanks("T(n) ≤", [null, "cap", true], "from n =", [null, "n₀"]);
+  feedback("plain", "A new taxi: 8 to start, then 3 per km. Fill in the two blanks under the graph.");
+  let r = await ask("First blank: which cap is higher than the price on all long rides?", "4n",
+    [["3n", "The start fee never goes away, so the price is always 8 over this cap."], ["2n", "The taxi takes 3 per km, so its price gets further and further over this cap."]]);
+  blanks("T(n) ≤", ["4n", "cap"], "from n =", [null, "n₀", true]);
+  feedback(r, "4n rises faster than 3n + 8, so on long rides it is always higher.");
+  task("Watch: the cap appears …", "calm");
+  await S.cap(4);
+  r = await ask("Second blank: from which n on is the price no longer over the cap?", "8",
+    [["4", `At n = 4 the price is ${fresh(4)} and the cap only ${4 * 4}.`], ["6", `At n = 6 the price is ${fresh(6)} and the cap only ${4 * 6}.`]]);
+  blanks("T(n) ≤", ["4n", "cap"], "from n =", ["8", "n₀"]);
+  feedback(r, "At n = 8 both are 32. From there on the cap rises faster.");
+  task("Watch the taxi drive on …", "calm");
+  S.set({ gap: "cap" });
+  await S.drive(8);
+  await S.holds(8);
+  await S.drive(22, 1300);
+  finish("Job done! With c = 4 and n₀ = 8 you have shown that 3n + 8 = O(n).");
+}
+
+/* ---------- moving between steps ---------- */
+let current = 0;
+const done = new Set();
+function nav() {
+  $("back").disabled = current === 0;
+  $("next").hidden = current === STEPS.length - 1;
+  $("next").disabled = !done.has(current);
+  drawStamps();
+}
+function finish(text) {
+  done.add(current);
+  freeHeight();
+  task(text, "end");
+  nav();
+  $("next").classList.add("ready");
+}
+function start(i, focus) {
+  current = i;
+  run++;
+  freeHeight();
+  $("where").textContent = `Step ${i + 1} of ${STEPS.length}`;
+  $("title").textContent = STEPS[i].title;
+  $("card").hidden = true;
+  $("extra").replaceChildren();
+  $("legend").replaceChildren();
+  big("");
+  $("host").replaceChildren();
+  $("answers").replaceChildren();
+  $("next").classList.remove("ready");
+  nav();
+  feedback("plain", "");
+  task("");
+  S.clear();
+  STEPS[i].go();
+  if (focus) {
+    $("title").focus({ preventScroll: true });
+    $("app").scrollIntoView({ block: "start" });
+  }
+}
+$("back").addEventListener("click", () => start(current - 1, true));
+$("next").addEventListener("click", () => start(current + 1, true));
+$("restart").addEventListener("click", () => start(current, true));
+
+let lastW = 0, lastH = 0;
+function relayout() {
+  const w = $("host").clientWidth;
+  /* small height changes are only the phone's address bar */
+  if (w === lastW && Math.abs(innerHeight - lastH) < 100) return;
+  lastW = w; lastH = innerHeight;
+  freeHeight(); keepHeight();
+  S.redraw();
+}
+start(0);
+if ("ResizeObserver" in window) new ResizeObserver(() => requestAnimationFrame(relayout)).observe($("host"));
+addEventListener("resize", relayout);
+</script>
+</body>
+</html>
