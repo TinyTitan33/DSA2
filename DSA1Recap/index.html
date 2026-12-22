@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fix the slow app</title>
+<style>
+:root{color-scheme:light;
+  --ink:#1d1730; --soft:#544d6b; --good:#0b6e4f; --goodbg:#cdf3df; --bad:#b3261e; --badbg:#ffdcd4; --howbg:#e6e0ff;
+  --page:#ffe1e8; --brand:#c2255c;
+  --f:#2b1640; --ftext:#fff; --fsoft:#d9c6ec; --slot:#8d6fae; --box:#fff; --boxtext:#1d1730; --newbg:#ff8fab;
+  --head:#fff; --edge:#1d1730; --title:#1d1730; --look:#ffe08a; --slow:#ff7a59; --fast:#5fe3a1;
+}
+/* one look per app */
+body[data-app="music"]{--page:#121212;--brand:#1db954;--head:#000;--edge:#1db954;--title:#fff;--f:#181818;--ftext:#fff;--fsoft:#b3b3b3;--slot:#8a8a8a;--box:#fff;--boxtext:#121212;--newbg:#1ed760;--look:#b3b3b3;--slow:#b3b3b3;--fast:#1ed760}
+body[data-app="login"]{--page:#d8e9ff;--brand:#1558b0;--f:#ffffff;--ftext:#1d1730;--fsoft:#4a5a73;--slot:#8aa6c9;--box:#e4efff;--newbg:#ffd166}
+body[data-app="desk"]{--page:#ffecc2;--brand:#a34700;--f:#fffaf0;--ftext:#1d1730;--fsoft:#6b563c;--slot:#c9a877;--box:#ffe3b3;--newbg:#ffb38a}
+body[data-app="game"]{--page:#d9f2c4;--brand:#2f6b12;--f:#101b33;--ftext:#fff;--fsoft:#b9c8e6;--slot:#5f77a6;--box:#fff;--newbg:#c6f36b}
+body[data-app="report"]{--page:#cfeee6;--brand:#0a665c;--f:#f6fffb;--ftext:#1d1730;--fsoft:#3f625b;--slot:#7fb3a7;--box:#d9f5ec;--newbg:#ffd166}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:background-color .4s}
+h1,h2,.big,button,.it,#count{font-family:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif;font-weight:800}
+#app{max-width:820px;margin:0 auto;padding:10px 10px 16px;display:flex;flex-direction:column;gap:12px}
+#bar{order:1} #strip{order:2} #diagram{order:3} #nav{order:4}
+#bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{font-size:20px;line-height:1.15;margin:0;color:var(--title)}
+#progress{display:flex;gap:5px;margin:0 0 5px;padding:0;list-style:none}
+#progress li{width:26px;height:26px;border-radius:8px;border:2px solid var(--ink);background:#fff;display:grid;place-items:center;opacity:.55}
+#progress li.now{background:var(--brand);color:var(--head);opacity:1}
+#progress li.ok{background:var(--good);color:#fff;opacity:1}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block}
+button{font-size:16px;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:12px;min-height:46px;min-width:44px;padding:8px 14px;cursor:pointer;box-shadow:0 4px 0 var(--ink);touch-action:manipulation;transition:transform .08s,box-shadow .08s}
+button:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+button:focus-visible,.it:focus-visible,input:focus-visible,#task:focus-visible{outline:3px solid #ffb000;outline-offset:2px}
+#task:focus:not(:focus-visible){outline:none}
+#restart{font-size:14px;flex:none}
+#strip,#frame,#result{border:3px solid var(--ink);border-radius:18px;box-shadow:0 5px 0 var(--edge)}
+body[data-app="music"] :is(#strip,#frame,#result){border-color:var(--edge)}
+#strip,#result{background:#fff;padding:12px 14px}
+#strip p{margin:0 0 8px}#strip p:last-of-type{margin-bottom:0}
+#rule{font-size:15px}
+#feedback{padding:8px 10px;border-radius:10px;font-size:15px}
+#feedback:empty{display:none}
+#feedback.good{background:var(--goodbg)}#feedback.hint{background:var(--badbg)}#feedback.how{background:var(--howbg)}
+#task{font-weight:750;font-size:17px;line-height:1.3}
+#answers{display:grid;gap:10px;margin-top:10px;padding-bottom:4px}
+#answers:empty{display:none}
+#answers button{text-align:left;font-weight:700}
+.wide #answers{grid-template-columns:1fr 1fr}
+/* the app window */
+#frame{background:var(--f);color:var(--ftext);overflow:hidden}
+#head{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--brand);color:var(--head);border-bottom:3px solid var(--ink)}
+#head .big{flex:1;font-size:16px}
+#count{background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:20px;padding:2px 11px;font-size:14px;white-space:nowrap}
+#body{padding:10px}
+#review{display:flex;gap:8px;margin:0 0 8px;font-size:14px;line-height:1.35;color:var(--ftext)}
+#review .s{flex:none;letter-spacing:1px;color:var(--ftext)}
+#inside{margin:0 0 10px;font-size:14px;color:var(--fsoft)}#inside b{color:var(--ftext)}
+#code pre,.java pre{margin:0 0 10px;padding:10px;border-radius:10px;background:#16302b;color:#e6fff7;font:13px/1.5 ui-monospace,Consolas,Menlo,monospace;overflow-x:auto}
+#scene{position:relative}
+#scene svg.w{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.it{position:absolute;left:0;top:0;display:flex;align-items:center;justify-content:center;font-size:15px;border-radius:11px;white-space:nowrap;transition:transform .45s cubic-bezier(.3,1.35,.5,1),background-color .2s,box-shadow .2s;user-select:none;-webkit-user-select:none}
+.slot{border:2px dashed var(--slot)}
+.box{background:var(--box);color:var(--boxtext);border:2px solid var(--ink)}
+.new{background:var(--newbg);color:#1d1730;border:2px solid var(--ink)}
+.cover{background:var(--brand);color:#fff;border:2px solid var(--ink)}
+.look{background:var(--look);color:#1d1730;border:2px solid #7a5200}
+.found{background:#8ff0bd;color:#0a3a28;border:3px solid #0a3a28}
+body[data-app="music"] .box,body[data-app="game"] .box{border-color:#fff}
+.round{border-radius:50%}
+.lab{font:600 12px/1.1 system-ui,sans-serif;color:var(--fsoft)}
+.ptr{font-size:16px;color:var(--brand)}
+.can{cursor:pointer;touch-action:manipulation;box-shadow:0 4px 0 rgba(0,0,0,.45)}
+.can.slot{box-shadow:none;border-color:var(--ftext);border-width:3px}
+.can:active{filter:brightness(.92)}
+#caption{margin:10px 0 0;font-size:15px;font-weight:600;min-height:1.4em}
+#legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin-top:6px}
+#legend span{display:inline-flex;align-items:center;gap:6px}
+#legend i{width:20px;height:20px;border-radius:6px;display:inline-block}
+#score{margin:10px 0 0;padding:8px 0 0;border-top:2px dashed var(--slot);display:grid;gap:4px;font-size:13px}
+#score div{display:grid;grid-template-columns:48px 1fr;align-items:center;gap:8px}
+#score .p{display:flex;gap:3px;flex-wrap:wrap}
+#score i{width:12px;height:12px;border-radius:3px;border:1.5px solid var(--ftext);background:var(--slow)}
+#score .a i{background:var(--fast)}
+/* results */
+#result{position:relative;overflow:hidden}
+#result h2{font-size:19px;margin:0 0 6px;line-height:1.2}
+#stamp{display:inline-block;padding:3px 12px;border:3px solid var(--good);color:var(--good);border-radius:8px;font-weight:900;font-size:18px;letter-spacing:2px;transform:rotate(-4deg);margin:2px 0 10px}
+#result .rv{margin:0 0 12px;font-size:15px}
+#result p{margin:0 0 10px;font-size:15px}
+.r{margin:0 0 12px}.r .t{display:flex;justify-content:space-between;gap:10px;font-weight:700}
+.r .t b{text-align:right}
+.r .b{height:22px;border-radius:6px;border:2px solid var(--ink);min-width:6px;margin:3px 0;transition:width .35s}
+.r.slow .b{background:var(--slow)}.r.fast .b{background:var(--fast)}
+.r small{font-size:13px;color:var(--soft)}
+label.sl{display:block;font-weight:800;margin:4px 0 0}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--brand);cursor:pointer;touch-action:pan-y}
+.java{margin-top:14px;border-top:2px dashed #b9b2cc;padding-top:12px}#result .java p{margin:0}
+.board ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.board li{display:flex;gap:10px;align-items:center;padding:8px 10px;border:2px solid var(--ink);border-radius:12px;font-size:15px}
+.board li svg{flex:none}.board li span{flex:1}.board li .s{flex:none}.board .got{background:var(--goodbg)}.board .got b{color:var(--good)}
+.board small{display:block;font-size:13px;color:var(--soft)}.board li .top{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.plan{margin:0 0 14px;padding-left:24px;display:grid;gap:6px}.plan li::marker{font-weight:800;color:var(--brand)}
+#result .end{margin:16px 0 0;font-size:17px;font-weight:800}
+#nav{display:flex;justify-content:space-between}
+#nav button{min-width:104px}
+#nav button:disabled{opacity:.45;cursor:default;box-shadow:none}
+#next.ready{background:var(--good);color:#fff}
+body[data-app="music"] #next.ready{background:var(--brand);color:#000}
+.cf{position:fixed;top:0;width:10px;height:14px;border-radius:2px;pointer-events:none;z-index:-1}
+@media (prefers-reduced-motion:no-preference){
+  #next.ready{animation:p 1.4s ease-in-out infinite}
+  #count.bump{animation:b .3s}
+  .it.no{animation:n .35s}
+  #stamp{animation:s .45s cubic-bezier(.3,1.6,.5,1)}
+  .cf{animation:f var(--d) ease-in forwards}
+}
+@media (prefers-reduced-motion:reduce){.it,.r .b,body{transition:none}}
+@keyframes p{50%{box-shadow:0 4px 0 var(--ink),0 0 0 7px rgba(11,110,79,.28)}}
+@keyframes b{40%{transform:scale(1.25)}}
+@keyframes n{25%{margin-left:-5px}75%{margin-left:5px}}
+@keyframes s{from{transform:rotate(-14deg) scale(2);opacity:0}}
+@keyframes f{to{transform:translate(var(--x),105vh) rotate(var(--r));opacity:.9}}
+@media (max-height:480px){#review,#legend{display:none}#body{padding:8px 10px}}
+.asking #review,.asking #legend{display:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body data-app="music">
+<main id="app">
+  <header id="bar"><div><ul id="progress" aria-hidden="true"></ul><h1 id="title"></h1></div><button id="restart" type="button">Restart step</button></header>
+  <section id="strip" aria-live="polite" aria-label="Your task">
+    <p id="rule"></p><p id="feedback"></p><p id="task" tabindex="-1"></p><div id="answers"></div>
+  </section>
+  <section id="diagram" aria-label="The app">
+    <div id="frame">
+      <div id="head"><span id="icon"></span><span class="big" id="name"></span><span id="count"></span></div>
+      <div id="body"><p id="review"></p><p id="inside"></p><div id="code"></div><div id="scene"></div><p id="caption"></p><div id="legend"></div><div id="score"></div></div>
+    </div>
+    <div id="result" hidden></div>
+  </section>
+  <nav id="nav" aria-label="Steps"><button id="back" type="button">Back</button><button id="next" type="button">Next</button></nav>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), app=$("app");
+const fmt=n=>n.toLocaleString("en-US");
+const calm=window.matchMedia("(prefers-reduced-motion: reduce)");
+const CANCEL={};
+let step=0,run=0,done=[],sc=null,W=280,count=0,before=0,phase="slow",tapper=null;
+
+/* ---------- every number shown comes from here ---------- */
+const sumTo=n=>n*(n+1)/2;                       // visits by get(0)…get(n-1), each walking from the front
+const levels=n=>Math.floor(Math.log2(n))+1;     // levels of a perfectly balanced tree with n nodes
+const heapMax=n=>2*(levels(n-1)-1);             // most comparisons to repair a heap after taking its top
+const SLOTS=11, letters=s=>[...s].map(c=>c.charCodeAt(0)-96), total=s=>letters(s).reduce((a,b)=>a+b,0);
+function howLong(steps){const s=steps/1000;
+  if(s<.1)return"feels instant";if(s<1)return"under a second";
+  const u=s<60?[s,"second"]:s<3600?[s/60,"minute"]:s<86400?[s/3600,"hour"]:s<86400*365?[s/86400,"day"]:[s/86400/365,"year"],v=Math.round(u[0]);
+  return`about ${v} ${u[1]}${v===1?"":"s"}`}
+
+/* ---------- icons ---------- */
+const svg=d=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICON={music:svg('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'),
+ login:svg('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+ desk:svg('<path d="M3 7h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4z"/><path d="M14 7v12"/>'),
+ game:svg('<path d="M7 4h10v6a5 5 0 0 1-10 0z"/><path d="M7 6H3c0 4 2 5 4 5M17 6h4c0 4-2 5-4 5M12 15v5M8 20h8"/>'),
+ report:svg('<path d="M4 4v16h16"/><path d="M9 16v-4M13 16V8M17 16v-6"/>'),
+ recap:svg('<path d="M6 21V4h12l-3 4 3 4H6"/>'),
+ ok:svg('<path d="M5 13l4 4L19 7"/>')};
+
+/* ---------- drawing ---------- */
+const cell=(id,x,y,w,h,t,c,label)=>({id,x,y,w,h,t,c,label});
+function rowGeo(n,max){const g=W<300?2:W<420?4:8,w=Math.min(max||84,(W-g*(n-1))/n),x0=(W-(n*w+(n-1)*g))/2;return{w,x:i=>x0+i*(w+g)}}
+function treeXY(i){const lv=Math.floor(Math.log2(i+1)),k=i+1-2**lv;return{x:W/2+(k+.5-2**lv/2)*Math.min(W,520)/2**lv,y:24+lv*64}}
+function treeScene(d){
+  const out=[],lines=[],R=46,used=new Set(d.nodes.filter(n=>n.at>=0).map(n=>n.at));
+  used.forEach(i=>{if(i>0){const a=treeXY(i),b=treeXY((i-1)>>1);if(used.has((i-1)>>1))lines.push([a.x,a.y,b.x,b.y])}});
+  d.nodes.forEach(n=>{const p=n.at>=0?treeXY(n.at):{x:W-24,y:24};out.push(cell("n"+n.t,p.x-R/2,p.y-R/2,R,R,String(n.t),(d.mark[n.t]||"box")+" round",(d.word||"item")+" "+n.t))});
+  if(d.nodes.some(n=>n.at<0))out.push(cell("tk",W-58,50,58,16,"taken","lab"));
+  return{h:178,items:out,lines};
+}
+function hashScene(d){                       // 11 slots; covered until opened
+  const cols=W<540?4:SLOTS,g=rowGeo(cols),out=[];
+  for(let i=0;i<SLOTS;i++){const x=g.x(i%cols),y=Math.floor(i/cols)*66,v=d.table[i],m=d.mark[i];
+    if(d.gaps&&v==null)out.push(cell("s"+i,x,y,g.w,44,"","slot"));
+    else out.push(cell("s"+i,x,y,g.w,44,m?(v??"empty"):"?",m||"cover",`slot ${i}, ${m?(v??"empty"):"covered"}`));
+    out.push(cell("l"+i,x,y+46,g.w,16,"slot "+i,"lab"))}
+  return{h:Math.ceil(SLOTS/cols)*66,items:out,lines:[]};
+}
+function draw(){
+  if(!sc)return;
+  const el=$("scene"),s=sc.view(sc),keep=new Set();
+  el.style.height=s.h+"px";
+  let v=el.querySelector("svg.w");
+  if(!v){v=document.createElementNS("http://www.w3.org/2000/svg","svg");v.setAttribute("class","w");v.setAttribute("aria-hidden","true");el.append(v)}
+  v.innerHTML=s.lines.map(l=>`<line x1="${l[0]}" y1="${l[1]}" x2="${l[2]}" y2="${l[3]}" stroke="var(--fsoft)" stroke-width="3" stroke-linecap="round"/>`).join("");
+  s.items.forEach(o=>{
+    let d=el.querySelector(`[data-id="${o.id}"]`);
+    if(!d){d=document.createElement("div");d.dataset.id=o.id;d.onclick=()=>hit(o.id);
+      d.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();hit(o.id)}};el.append(d)}
+    keep.add(o.id);
+    const can=!!(tapper&&tapper.can.includes(o.id));
+    d.className="it "+o.c+(can?" can":"");d.textContent=o.t;
+    if(can){d.setAttribute("role","button");d.tabIndex=0;d.setAttribute("aria-label",o.label||o.t)}
+    else{d.removeAttribute("role");d.removeAttribute("tabindex");d.removeAttribute("aria-label")}
+    d.style.width=o.w+"px";d.style.height=o.h+"px";d.style.transform=`translate(${o.x}px,${o.y}px)`;
+  });
+  el.querySelectorAll(".it").forEach(d=>{if(!keep.has(d.dataset.id))d.remove()});
+}
+function show(scene,caption){$("scene").replaceChildren();sc=scene;cap(caption||"");draw()}
+function cap(t){$("caption").textContent=t}
+function legend(list){$("legend").innerHTML=list.map(([c,t])=>`<span><i class="${c}"></i>${t}</span>`).join("")}
+function pause(ms){const me=run;return new Promise((ok,no)=>setTimeout(()=>me===run?ok():no(CANCEL),calm.matches?Math.min(ms,350):ms))}
+function add(n){count+=n;const c=CASES[step-1],el=$("count");el.textContent=`${count} ${count===1?c.unit:c.units}`;
+  el.classList.remove("bump");void el.offsetWidth;if(n)el.classList.add("bump");pips()}
+function pips(){const a=phase==="slow"?count:before,b=phase==="slow"?0:count,p=n=>"<i></i>".repeat(n);
+  $("score").innerHTML=(a?`<div><span>Before</span><span class="p">${p(a)}</span></div>`:"")+(phase==="fast"&&b?`<div class="a"><span>After</span><span class="p">${p(b)}</span></div>`:"");
+  $("score").hidden=phase==="slow"}
+
+/* ---------- hands-on tasks: tap something in the app ---------- */
+function hit(id){if(tapper)tapper.go(id)}
+function tap(o){                              // o: task, can[], ok (id or list), hint(id), how, miss (tapped something that is not a target)
+  const me=run,right=[].concat(o.ok);
+  return new Promise(res=>{
+    let wrong=0;
+    setTask("",o.task);
+    const finish=id=>{tapper=null;draw();res(id)};
+    tapper={can:o.can,go(id){
+      if(me!==run)return;
+      if(right.includes(id)){setFeedback();finish(id);return}
+      const d=$("scene").querySelector(`[data-id="${id}"]`);if(!d||d.classList.contains("lab")||d.classList.contains("ptr"))return;
+      d.classList.remove("no");void d.offsetWidth;d.classList.add("no");
+      const m=o.can.includes(id)?o.hint(id):(o.miss||"That one can’t be tapped now. Read the task again.");
+      if(++wrong===1||!o.how)setFeedback("hint",m);
+      else{setFeedback("how",o.how);finish(right[0])}
+      reveal();
+    }};
+    draw();
+  });
+}
+
+/* ---------- the five cases ---------- */
+const SONGS=["Sky","Red","Joy","Ice"];
+function songScene(n,first){const pos={};SONGS.forEach((s,i)=>pos[s]=i+first);
+  return{n,pos,placed:null,moved:{},view(d){const g=rowGeo(d.n),h=Math.max(46,Math.min(g.w,64)),top=h+10,out=[];
+    for(let i=0;i<d.n;i++)out.push(cell("s"+i,g.x(i),top,g.w,h,"","slot","free place "+(i+1)));
+    for(const s in d.pos)out.push(cell(s,g.x(d.pos[s]),top,g.w,h,s,d.moved[s]?"look":"box","song "+s));
+    out.push(cell("Sun",d.placed==null?(W-g.w)/2:g.x(d.placed),d.placed==null?0:top,g.w,h,"Sun","new"));
+    out.push(cell("fl",g.x(0),top+h+3,Math.max(g.w,44),16,"front","lab"),cell("bl",g.x(d.n-1),top+h+3,Math.max(g.w,40),16,"back","lab"));
+    return{h:top+h+22,items:out,lines:[]}}}}
+const USERS=["tom","eva","kim","ana","zoe","ben","lea","mia"];
+const TICKETS=[8,3,9,5,2,7,6],HEAP=[2,3,6,8,5,9,7];
+const SCORES=[20,35,47,55,70,84,93],TREE=[55,35,84,20,47,70,93],ANA=62;
+const SALES=[20,35,20,50,15];
+const hashTable=(vals,h)=>{const t=Array(SLOTS).fill(null);vals.forEach(v=>t[h(v)]=v);return t};
+function saleScene(){return{at:null,view(d){
+  const n=SALES.length,w=Math.max(44,Math.min(66,W*.155)),gap=(Math.min(W,540)-n*w)/(n-1),x0=(W-(n*w+(n-1)*gap))/2,out=[],lines=[];
+  SALES.forEach((v,i)=>{const x=x0+i*(w+gap);out.push(cell("n"+i,x,0,w,48,"€"+v,d.at===i?"look":"box",`node ${i+1}, €${v}`));
+    if(i<n-1){const a=x+w,b=x+w+gap-3;lines.push([a,24,b,24],[b-5,19,b,24],[b-5,29,b,24])}});
+  if(d.at!=null)out.push(cell("p",x0+d.at*(w+gap),52,w,20,"▲","ptr"));
+  return{h:76,items:out,lines}}}}
+const NODES=SALES.map((_,i)=>"n"+i);
+
+const CASES=[
+{ id:"music",name:"The music app",unit:"step",units:"steps",now:"array list, newest song at the front",fix:"deque",
+  bad:"“I play a song, then I wait… and wait.”",good:"“The new song pops in right away!”",
+  rule:"One step means moving or placing one song. The songs must stay in order, newest first.",
+  first(){legend([["new","new song"],["slot","free place"]]);show(songScene(5,0),"“Sun” was just played, so it belongs at the front.")},
+  async slow(){                               // every song can always move into the free place, right or wrong
+    const me=run,home=Object.assign({},sc.pos),least=SONGS.length+1;
+    const main="make room for “Sun” at the front. Tap a song to move it into the free place.";
+    const free=()=>{for(let i=0;i<sc.n;i++)if(!SONGS.some(x=>sc.pos[x]===i))return i};
+    const inOrder=()=>SONGS.every((x,i)=>!i||sc.pos[SONGS[i-1]]<sc.pos[x]);
+    let good=Object.assign({},sc.pos),bad=0,helped=0;
+    const demo=await new Promise(res=>{
+      const paint=()=>{SONGS.forEach(x=>sc.moved[x]=sc.pos[x]!==home[x]);
+        setTask("",free()===0&&inOrder()?"the front is free. Tap “Sun” to put it there.":main);draw()};
+      tapper={can:[...SONGS,"Sun"],go(id){
+        if(me!==run)return;
+        if(SONGS.includes(id)){
+          const from=sc.pos[id],to=free();sc.pos[id]=to;add(1);
+          legend([["new","new song"],["look","song that has moved"],["slot","free place"]]);
+          if(inOrder()){good=Object.assign({},sc.pos);setFeedback();
+            cap(to<from?(to===0?`“${id}” is back at the front, so the front is taken again.`:`“${id}” moved forward again.`):from===0?"The front is free, and the songs are in order.":"The front is still taken.")}
+          else{bad++;cap("");
+            if(bad===1)setFeedback("hint",`“${id}” jumped over other songs. Move it back, then find a song that can move without jumping.`);
+            else if(bad===2)setFeedback("hint","The order should be Sky, Red, Joy, Ice.");
+            else if(helped++){sc.pos=Object.assign({},good);tapper=null;paint();reveal();res(true);return}
+            else{sc.pos=Object.assign({},good);bad=0;const g=free(),x=SONGS.find(k=>sc.pos[k]===g-1);
+              setFeedback("how",x?`The songs are back in order. “${x}” can move without jumping.`:"The songs are back in order, and the front is free.");
+              cap("Back to the last correct order.")}}
+          paint();reveal();return}
+        if(id==="Sun"||id==="s0"){
+          if(free()===0&&inOrder()){tapper=null;setFeedback();sc.placed=0;add(1);draw();res(false);return}
+          setFeedback("hint",free()===0?"The front is free, but the old songs are out of order. Fix their order first.":"The front is still taken. Move the old songs back first.")}
+        else if(/^s\d$/.test(id))setFeedback("hint","That is the free place. Tap the song that should move into it.");
+        reveal()}};
+      paint()});
+    if(demo){                                 // second time stuck: show the rest
+      setFeedback("how","The song right in front of the free place moves first. Then the next one can move, until the front is free.");
+      setTask("Watch:","the songs move back one by one.");cap("Back to the last correct order.");await pause(1500);
+      for(let g=free();g>0;g=free()){const x=SONGS.find(k=>sc.pos[k]===g-1);sc.pos[x]=g;sc.moved[x]=1;add(1);draw();cap(`“${x}” moves into the free place.`);await pause(900)}
+      sc.placed=0;add(1);draw();cap("“Sun” goes to the front.");await pause(1000)}
+    cap(count>least?`You used ${count} steps. Without detours it takes ${least}.`:`${count} steps, just to add one song.`);await pause(1500);
+    count=least;add(0)},                      // compare with the array list itself, not with the detours
+  q1:{task:"why did one new song take so much work?",ok:1,opts:[
+    ["You had to search for the right place","The place was known: the front. What did you do to the other songs?"],
+    ["Every song had to shift to free the front"],
+    ["The songs had to be sorted by name","The old songs stayed in the same order. How far did each one move?"]],
+    why:"In an array list, a new first item pushes every other item along by one place."},
+  q2:{task:"new songs join at the front, and the oldest leave at the back. Which structure suits this job?",ok:2,opts:[
+    ["A stack","A stack is open at one end only. How would the oldest song leave?"],
+    ["A sorted array","It’s still an array, so adding at the front would still shift songs."],
+    ["A deque"]],
+    why:"A deque is open at both ends, so nobody in the middle has to move."},
+  async fast(){legend([["new","new song"],["slot","free place"]]);show(songScene(6,1),"The same songs, now in a deque. Both ends are open.");
+    await tap({task:"“Sun” was just played again. Tap the place where it belongs.",can:["s0","s5"],ok:"s0",hint:()=>"That’s the back, where the oldest songs leave. The newest song goes at the other end.",how:"The newest song goes at the front."});
+    sc.placed=0;add(1);draw();cap("“Sun” is at the front.");await pause(1000)},
+  q3:{task:"now imagine 10,000 songs. About how many steps does one new song take?",ok:1,opts:[
+    ["Array list: 5. Deque: 1","Every old song has to move. How many are there now?"],
+    ["Array list: 10,000. Deque: 1"],
+    ["Array list: 10,000. Deque: 2,000","How many old songs moved in the deque?"]],why:"The array list moves every old song. The deque moves none."},
+  item:"songs",start:3,slowName:"Array list",fastName:"Deque",sf:n=>n+1,ff:()=>1,
+  note:"A deque sometimes has to grow, but on average an add costs about 1 step.",
+  need:"Add and remove at both ends",answer:"Deque",
+  java:["Deque<String> songs =\n    new ArrayDeque<>();\nsongs.addFirst(\"Ice\");\nsongs.addFirst(\"Sun\");\nsongs.removeLast();  // \"Ice\"","Newest songs join at the front, and the oldest leaves at the back."]
+},
+{ id:"login",name:"The login page",unit:"check",units:"checks",now:"unsorted list",fix:"hash set",
+  bad:"“Logging in takes longer than my coffee break.”",good:"“I’m in before I can blink!”",
+  rule:"One check means looking at one stored name. The app goes through the list in order.",
+  first(){legend([["cover","name not checked yet"]]);
+    show({open:{},view(d){const cols=W<540?4:8,g=rowGeo(cols),out=[];
+      USERS.forEach((u,i)=>out.push(cell("u"+i,g.x(i%cols),Math.floor(i/cols)*56,g.w,48,d.open[i]?u:"?",d.open[i]||"cover",`name ${i+1}, ${d.open[i]?u:"covered"}`)));
+      return{h:Math.ceil(USERS.length/cols)*56-4,items:out,lines:[]}}},"“mia” wants to log in. Is she in the list?")},
+  async slow(){const all=USERS.map((_,i)=>"u"+i),HAND=3;
+    for(let i=0;i<USERS.length;i++){
+      if(i===HAND)setTask("Watch:","the app checks the other names in the same way.");
+      if(i>=HAND)await pause(500);
+      else await tap({task:i===0?"find “mia”. Tap the first name to check it.":"not “mia”. Tap the next name.",can:all.slice(i),ok:"u"+i,
+        hint:()=>"The app can’t skip names. Tap the first one that is still covered.",miss:"You have already checked that name. Tap the next covered one.",how:"The app checks the names in order, so this one is next."});
+      const hitIt=USERS[i]==="mia";sc.open[i]=hitIt?"found":"look";legend([["cover","not checked yet"],["look","checked"],...(hitIt?[["found","match"]]:[])]);
+      add(1);draw();cap(hitIt?`Found her, after ${count} checks.`:`That’s “${USERS[i]}”.`);await pause(250)}
+    await pause(700)},
+  q1:{task:"why did it take so many checks?",ok:2,opts:[
+    ["The name was stored twice","Each name appears once. Did anything tell you where to look?"],
+    ["The names are slow to compare","Each check was quick. The trouble was how many you needed."],
+    ["Nothing told you where to look"]],
+    why:"In an unsorted list, a name can be anywhere, so the app checks one by one."},
+  q2:{task:"the app only asks “is this name here?” Which structure answers with the fewest checks on average?",ok:1,opts:[
+    ["A sorted array","Better, but it still has to search. Another structure calculates the place."],
+    ["A hash set"],
+    ["A linked list","You would still have to walk from name to name."]],
+    why:"A hash set calculates where a name belongs, so it can go straight there."},
+  async fast(){const t=total("mia"),r=t%SLOTS,table=hashTable(USERS,u=>total(u)%SLOTS);legend([["cover","slot not opened"]]);
+    show({table,mark:{},view:hashScene},`Letters as numbers: m, i, a = ${letters("mia").join(" + ")} = ${t}.`);
+    await tap({task:`the slot is the remainder of ${t} ÷ ${SLOTS}. Tap that slot.`,can:table.map((_,i)=>"s"+i),ok:"s"+r,
+      hint:()=>`${SLOTS} fits into ${t} ${Math.floor(t/SLOTS)} times, which makes ${t-r}. How much is left over?`,how:`${t} − ${t-r} = ${r}, so it’s slot ${r}.`});
+    sc.mark[r]="found";add(1);legend([["cover","slot not opened"],["found","match"]]);draw();cap(`Slot ${r} holds “mia”.`);await pause(1100)},
+  q3:{task:"the app grows to 1,000,000 users, and the table grows with it. How does the hash set find “mia” now?",ok:1,opts:[
+    ["It checks about half of the names","That is how a list behaves. Did you open any other slots?"],
+    ["It calculates one slot and looks there"],
+    ["It halves the names again and again","That’s binary search in a sorted array. Think about how you chose your slot."]],
+    why:"The slot comes from the name itself, so it still takes about 1 check on average."},
+  item:"users",start:5,slowName:"Unsorted list, name at the end",fastName:"Hash set, on average",sf:n=>n,ff:()=>1,
+  note:"The table must grow with the users. Two names in one slot cost an extra check.",
+  need:"Is this item here?",answer:"Hash set",
+  java:["Set<String> users =\n    new HashSet<>();\nusers.add(\"mia\");\nusers.contains(\"mia\"); // true","The set calculates the slot for you."]
+},
+{ id:"desk",name:"The support desk",unit:"comparison",units:"comparisons",now:"unsorted list",fix:"heap",
+  bad:"“‘Next ticket’ freezes on every busy day.”",good:"“Next, next, next. No more freezing!”",
+  rule:"One comparison means asking which of two tickets is more urgent. A smaller number is more urgent.",
+  first(){legend([["cover","ticket not opened"]]);
+    show({open:{},best:null,view(d){const cols=W<420?4:7,g=rowGeo(cols),out=[];
+      TICKETS.forEach((t,i)=>out.push(cell("t"+i,g.x(i%cols),Math.floor(i/cols)*58,g.w,48,d.open[i]?String(t):"?",i===d.best?"found":d.open[i]?"look":"cover",d.open[i]?"ticket "+t:`ticket in place ${i+1}, covered`)));
+      return{h:Math.ceil(TICKETS.length/cols)*58-6,items:out,lines:[]}}},"Seven tickets are waiting. The app can’t see which is the most urgent.")},
+  async slow(){                               // open tickets, and decide when you can be sure
+    const me=run,N=TICKETS.length,HAND=3,left=()=>TICKETS.map((_,i)=>i).filter(i=>!sc.open[i]);let early=0;
+    const open=i=>{const b=sc.best;sc.open[i]=1;if(b==null||TICKETS[i]<TICKETS[b])sc.best=i;add(b==null?0:1);
+      legend([...(left().length?[["cover","not opened"]]:[]),["found","most urgent so far"],["look","opened"]]);draw();
+      cap(b==null?`Ticket ${TICKETS[i]} is the first one.`:sc.best===i?`${TICKETS[i]} is more urgent than ${TICKETS[b]}.`:`${TICKETS[b]} is still more urgent than ${TICKETS[i]}.`)};
+    const choose=()=>new Promise(res=>{
+      setTask("",sc.best==null?"find the most urgent ticket. Tap a ticket to open it.":left().length?`open another ticket, or tap ticket ${TICKETS[sc.best]} to take it if you are sure.`:"all tickets are open. Tap the most urgent one to take it.");
+      tapper={can:TICKETS.map((_,i)=>"t"+i),go(id){if(me!==run)return;const i=+id.slice(1),n=left().length;
+        if(!sc.open[i]){tapper=null;setFeedback();open(i);res("open")}
+        else if(i!==sc.best){setFeedback("hint","A smaller number is more urgent.");reveal()}
+        else if(!n){tapper=null;setFeedback();draw();res("take")}
+        else if(++early===1){setFeedback("hint",`${n===1?"One ticket is":n+" tickets are"} still covered. Can you be sure?`);reveal()}
+        else{tapper=null;draw();res("early")}}};
+      draw()});
+    for(let taken=false;!taken;){
+      const a=await choose();
+      if(a==="take")taken=true;
+      else if(a==="early"){setFeedback("how","The app has to open the covered tickets first.");setTask("Watch:","the app opens the rest.");
+        for(const i of left()){await pause(900);open(i)}
+        await pause(900);taken=true}
+      else if(N-left().length===HAND){        // the app opens two more, ticket 2 among them, so there is something to decide
+        setTask("Watch:","the app opens two more tickets.");
+        const top=TICKETS.indexOf(Math.min(...TICKETS)),rest=left().filter(i=>i!==top),two=sc.open[top]?rest.slice(0,2):[rest[0],top];
+        for(const i of two){await pause(900);open(i)}
+        await pause(600)}}
+    legend([["found","most urgent"],["look","opened"]]);cap(`${count} comparisons to find ticket ${TICKETS[sc.best]}.`);await pause(1000);setFeedback()},
+  q1:{task:"why did the app have to open every ticket?",ok:0,opts:[
+    ["A more urgent ticket could still be hidden"],
+    ["It was putting the tickets in order","No ticket changed place in the list. What could you not be sure of yet?"],
+    ["It had to count the tickets","It didn’t need the count. What could you not be sure of yet?"]],
+    why:"In an unsorted list, you only know the most urgent ticket after seeing all of them."},
+  q2:{task:"new tickets keep arriving, and the desk always takes the most urgent. Which structure suits this job?",ok:2,opts:[
+    ["A queue","A queue serves whoever has waited longest, not whoever is most urgent."],
+    ["A hash set","A hash set can tell you whether ticket 2 is there, but not which ticket is smallest."],
+    ["A heap"],
+    ["A sorted array","The most urgent is easy to find, but every new ticket may shift many others."]],
+    why:"A heap always keeps the most urgent ticket at the top."},
+  async fast(){const nodes=HEAP.map((t,i)=>({t,at:i})),at=i=>nodes.find(n=>n.at===i),ids=()=>nodes.filter(n=>n.at>=0).map(n=>"n"+n.t);
+    legend([["box","waiting ticket"]]);show({nodes,mark:{},word:"ticket",view:treeScene},"The same tickets, now in a heap.");
+    await tap({task:"take the most urgent ticket.",can:ids(),ok:"n"+HEAP[0],hint:()=>"In a heap, you don’t have to search. Where is the most urgent ticket always kept?",how:"The most urgent ticket is always at the top."});
+    setTask("Watch:","the heap repairs itself.");const m=at(HEAP.length-1);sc.mark[HEAP[0]]="found";at(0).at=-1;draw();cap("No comparisons needed. But now the top is empty.");await pause(1300);
+    m.at=0;sc.mark[m.t]="new";legend([["found","ticket taken"],["new","ticket moving down"]]);draw();cap(`The last ticket, ${m.t}, fills the gap.`);await pause(1400);
+    setTask("Watch:","the more urgent of the two tickets below moves up, until the order is right again.");
+    for(let i=0;;){const l=at(2*i+1),r=at(2*i+2);if(!l)break;const s=r&&r.t<l.t?r:l,o=s===l?r:l;
+      if(s.t>m.t){add(o?2:1);break}
+      const j=s.at;s.at=i;m.at=j;i=j;add(o?2:1);draw();cap(`${s.t} beats ${o?o.t+" and "+m.t:m.t}, so it moves up.`);await pause(1600)}
+    delete sc.mark[m.t];legend([["found","ticket taken"]]);draw();cap(`The heap is repaired: ${count} comparisons.`);await pause(1100)},
+  q3:{task:"with 1,000,000 tickets, about how many comparisons does the heap need at most?",ok:1,opts:[
+    ["None","The top is ready at once, but after taking it you had to repair the heap."],
+    ["About 40"],
+    ["About 1,000","The moving ticket follows one path down. Doubling the tickets adds only one level."],
+    ["About 500,000","The moving ticket follows one path down. It never visits most of the tickets."]],
+    why:"The ticket follows one path down, with at most two comparisons per level."},
+  item:"tickets",start:5,slowName:"Unsorted list",fastName:"Heap, at most",sf:n=>n-1,ff:heapMax,note:"",
+  need:"Always take the most urgent",answer:"Heap",
+  java:["Queue<Integer> desk =\n    new PriorityQueue<>();\ndesk.add(8);\ndesk.add(2);\ndesk.add(5);\ndesk.remove();  // 2","Java’s PriorityQueue is a heap with the smallest number at the top."]
+},
+{ id:"game",name:"The game leaderboard",unit:"check",units:"checks",now:"hash set",fix:"balanced search tree",
+  bad:"“Who do I beat next? The game is still thinking.”",good:"“There’s my next rival. Let’s go!”",
+  rule:"One check means looking at one score.",
+  first(){legend([["cover","score not checked"],["slot","empty slot"]]);show({table:hashTable(SCORES,s=>s%SLOTS),gaps:true,mark:{},view:hashScene},`Ana has ${ANA} points. She wants the smallest score above hers.`)},
+  async slow(){let best=null;const HAND=3,left=sc.table.map((v,i)=>v==null?null:"s"+i).filter(Boolean);
+    while(left.length){
+      const auto=SCORES.length-left.length>=HAND;
+      if(SCORES.length-left.length===HAND)setTask("Watch:","the app opens the other slots too.");
+      if(auto)await pause(700);
+      const id=auto?left[0]:await tap({task:left.length===SCORES.length?`find the smallest score above ${ANA}. Tap any slot to look inside.`:best==null?"nothing above 62 yet. Tap another slot.":`could another score above ${ANA} be smaller than ${best}? Tap another slot.`,
+        can:left.slice(),ok:left.slice(),miss:"There is nothing new in that slot. Tap one that is still covered."});
+      left.splice(left.indexOf(id),1);const i=+id.slice(1),v=sc.table[i];
+      if(v>ANA&&(best==null||v<best)){if(best!=null)sc.mark[sc.table.indexOf(best)]="look";best=v;sc.mark[i]="found"}else sc.mark[i]="look";
+      legend([["cover","not checked"],["look","checked"],["found","best so far"],["slot","empty slot"]]);
+      add(1);draw();cap(v>ANA?(best===v?`${v} is above ${ANA}. Best so far!`:`${v} is above ${ANA}, but ${best} is closer.`):`${v} is not above ${ANA}.`);await pause(250)}
+    await pause(600);cap(`All ${count} scores were checked. The next score to beat is ${best}.`);await pause(900)},
+  q1:{task:"the hash set was the hero of the login page. Why is it slow here?",ok:1,opts:[
+    ["Numbers can’t be stored in a hash set","They can: this one holds seven of them. Look at which order they sit in."],
+    ["It keeps no order, so the answer can be anywhere"],
+    ["Too many scores share a slot","Every score has its own slot here. Look at which order they sit in."]],
+    why:"A hash set is great for “is 70 here?” but it can’t answer “what comes after 62?”"},
+  q2:{task:"new scores keep arriving, and the game keeps asking for the next higher one. Which structure suits this job?",ok:3,opts:[
+    ["A heap","A heap knows its top item, but the rest are only partly in order."],
+    ["A sorted array","Finding is quick, but every new score may shift many others."],
+    ["A stack","A stack only knows which score arrived last."],
+    ["A balanced search tree"]],
+    why:"A search tree keeps the scores in order, and adding a new score shifts nothing along."},
+  async fast(){legend([["look","checked"],["box","score"]]);
+    show({nodes:TREE.map((t,i)=>({t,at:i})),mark:{},word:"score",view:treeScene},"In this tree, smaller scores are on the left and larger ones on the right.");
+    let i=0,best=null;
+    for(;;){const v=TREE[i],up=v>ANA;if(up){if(best!=null)sc.mark[best]="look";best=v;sc.mark[v]="found"}else sc.mark[v]="look";
+      add(1);draw();if(best!=null)legend([["look","checked"],["found","best so far"],["box","score"]]);
+      const l=2*i+1,r=2*i+2;if(l>=TREE.length)break;
+      if(i)cap("");
+      const go=up?l:r;
+      await tap({task:up?`${v} works, but a smaller one might too. Which of the two scores below it do you check?`:`${v} is too low. Which of the two scores below it do you check?`,
+        can:["n"+TREE[l],"n"+TREE[r]],ok:"n"+TREE[go],
+        hint:()=>up?`Everything on that side is larger than ${v}. You want something smaller.`:`Everything on that side is smaller than ${v}. Ana needs a higher score.`,
+        how:up?`Smaller scores are on the left, so check ${TREE[go]}.`:`Larger scores are on the right, so check ${TREE[go]}.`});
+      i=go;await pause(200)}
+    cap(`${best} is the next score to beat. Only ${count} checks!`);await pause(1200)},
+  q3:{task:"the game grows from 1,000,000 to 2,000,000 scores. What happens to the number of checks in the tree?",ok:2,opts:[
+    ["It doubles","That’s what happens in the hash set. How many scores did you check on each level of the tree?"],
+    ["It grows by about 20","How many levels does the tree gain when the scores double?"],
+    ["It grows by about 1"]],why:"Twice as many scores add just one level, so one more check."},
+  item:"scores",sizes:[1e6,2e6,4e6,8e6,16e6],start:1,slowName:"Hash set",fastName:"Balanced search tree",sf:n=>n,ff:levels,
+  note:"The tree here is perfectly balanced. Real ones come close.",
+  need:"What comes next in order?",answer:"Balanced search tree",
+  java:["TreeSet<Integer> scores =\n    new TreeSet<>();\nscores.add(55);\nscores.add(70);\nscores.add(84);\nscores.higher(62);  // 70","Java’s TreeSet is a balanced search tree."]
+},
+{ id:"report",name:"The monthly report",unit:"visit",units:"visits",now:"singly linked list, read with get(i)",fix:"iterator on the same list",
+  bad:"“The monthly report never seems to finish.”",good:"“Finished already? Now I need a new excuse!”",
+  rule:"One visit means the pointer ▲ arriving at one node. A linked list can only follow its arrows.",
+  code:"int total = 0;\nint n = sales.size();\nfor (int i = 0; i < n; i++) {\n    total += sales.get(i);\n}",
+  first(){legend([["box","sale"]]);show(saleScene(),"The loop adds up five sales. You are the list: walk to each one.")},
+  async slow(){legend([["look","node you are at"],["box","sale"]]);const HAND=2;
+    for(let i=0;i<HAND;i++){sc.at=null;draw();
+      for(let j=0;j<=i;j++){
+        await tap({task:j===0?`the loop calls get(${i}). Tap the node where the walk starts.`:`keep walking to node ${i+1}.`,can:NODES,ok:"n"+j,
+          hint:()=>j===0?"A linked list can’t jump. Every get(i) starts at the first node.":"You can only follow the arrow to the next node.",how:j===0?"Every get(i) starts at the first node.":"The arrow leads to this node."});
+        sc.at=j;add(1);draw();cap(j===i?`get(${i}) found €${SALES[i]}.`:`Not there yet: get(${i}) needs node ${i+1}.`)}
+      await pause(700)}
+    setTask("Watch:","the list finishes the other calls in the same way.");
+    for(let i=HAND;i<SALES.length;i++)for(let j=0;j<=i;j++){await pause(j===0?700:420);sc.at=j;add(1);draw();cap(`get(${i}) is walking.`)}
+    await pause(700);cap(`${count} visits to add up ${SALES.length} sales.`);await pause(800)},
+  q1:{task:"imagine a sixth sale at the end. How many visits would the call get(5) need?",ok:2,opts:[
+    ["1 visit","That would work if the list remembered its place. Where did each walk start?"],
+    ["21 visits","That’s the whole loop with six sales. The question is about one call only."],
+    ["6 visits"]],
+    why:"The list doesn’t remember its place, so every get(i) starts again at the first node."},
+  q2:{task:"the report needs every sale once. What is the best fix?",ok:0,opts:[
+    ["Use an iterator, which keeps its place"],
+    ["Loop from the last sale to the first","Each get(i) would still walk from the first node."],
+    ["Move the sales into a hash set","A set drops duplicates. Two of these sales are €20, so the total would be wrong."]],
+    why:"An iterator remembers where it is, so the next sale is always one node away."},
+  async fast(){legend([["look","where the iterator is"],["box","sale"]]);show(saleScene(),"The same list. This time the pointer keeps its place.");let sum=0;
+    for(let i=0;i<SALES.length;i++){
+      if(i===2)setTask("Watch:","the iterator visits the other sales in the same way.");
+      if(i>=2)await pause(800);
+      else await tap({task:i===0?"start the iterator. Tap the first node.":"tap the node the iterator visits next.",can:NODES,ok:"n"+i,
+        hint:()=>i===0?"The iterator starts at the first node too.":"The iterator keeps its place. Follow one arrow from where it is now.",how:"The next node is one arrow away."});
+      sc.at=i;sum+=SALES[i];add(1);draw();cap(`Total so far: €${sum}.`)}
+    await pause(500);cap(`Total: €${sum}, with only ${count} visits.`);await pause(1000)},
+  q3:{task:"with 10,000 sales, the iterator makes 10,000 visits. About how many does the get(i) loop make?",ok:1,opts:[
+    ["About 20,000","The five calls made 1, 2, 3, 4 and 5 visits. Now continue that up to 10,000."],
+    ["About 50 million"],
+    ["About 100,000","The last call alone makes 10,000 visits, and the one before it 9,999."]],
+    why:"The visits add up as 1 + 2 + 3 + … + 10,000."},
+  item:"sales",start:3,slowName:"get(i) in a loop",fastName:"Iterator",sf:sumTo,ff:n=>n,
+  note:"Java’s LinkedList starts from the nearer end. That only halves the work.",
+  need:"Read every item once",answer:"Iterator",
+  java:["int total = 0;\nfor (int sale : sales) {\n    total += sale;\n}","This for-each loop uses an iterator behind the scenes."]
+}];
+
+const SIZES=[10,100,1000,10000,100000,1000000];
+const LAST=CASES.length+1;                    // step 0: introduction, 1–5: cases, LAST: recap
+
+/* ---------- the task strip ---------- */
+function reveal(){const r=$("strip").getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)$("strip").scrollIntoView({block:"start",behavior:calm.matches?"auto":"smooth"})}
+function setTask(lead,text){$("task").textContent=lead?`${lead} ${text}`:text.replace(/^[a-z]/,x=>x.toUpperCase())}
+function setFeedback(kind,text){
+  const f=$("feedback"),tag={good:"Right!",hint:"Try again:",how:"Here’s how:"}[kind];
+  f.className=kind||"";f.replaceChildren();$("rule").hidden=!!kind;   // one message at a time
+  if(kind){const b=document.createElement("b");b.textContent=tag+" ";f.append(b,text)}
+}
+function buttons(labels,pick){
+  const had=$("answers").contains(document.activeElement);
+  $("answers").replaceChildren(...labels.map((t,i)=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=()=>pick(i);return b}));
+  if(had)$("task").focus({preventScroll:true});
+}
+function ask(q){
+  const me=run;document.body.classList.add("asking");
+  return new Promise(res=>{let wrong=0,first=null;const ok=v=>{document.body.classList.remove("asking");res(v)};
+    setTask("",q.task);
+    buttons(q.opts.map(o=>o[0]),i=>{
+      if(me!==run)return;if(first==null)first=i;
+      if(i===q.ok){buttons([]);setFeedback("good",q.why);ok(first)}
+      else if(++wrong===1)setFeedback("hint",q.opts[i][1]);
+      else{buttons([]);setFeedback("how",`${q.opts[q.ok][0]}. ${q.why}`);ok(first)}
+    });reveal()});
+}
+const stars=n=>`<span class="s" role="img" aria-label="${n} out of 5 stars">${"★".repeat(n)}${"☆".repeat(5-n)}</span>`;
+function confetti(n){if(calm.matches)return;const col=["#ff7a59","#5fe3a1","#ffd166","#6aa9ff","#ff8fab"];
+  for(let i=0;i<n;i++){const d=document.createElement("div");d.className="cf";d.setAttribute("aria-hidden","true");d.style.cssText=`left:${Math.random()*98}%;background:${col[i%5]};--d:${1.4+Math.random()*1.4}s;--x:${Math.random()*160-80}px;--r:${Math.random()*900-450}deg`;
+    d.onanimationend=()=>d.remove();document.body.append(d)}}
+function results(c,guess){
+  const sizes=c.sizes||SIZES;
+  $("result").innerHTML=`<div id="stamp">FIXED</div><p class="rv">${stars(5)} ${c.good}</p>
+    <h2 id="rh"></h2>
+    <div class="r slow"><div class="t"><span>${c.slowName}</span><b id="sn"></b></div><div class="b" id="sb"></div><small id="st"></small></div>
+    <div class="r fast"><div class="t"><span>${c.fastName}</span><b id="fn"></b></div><div class="b" id="fb"></div><small id="ft"></small></div>
+    <label class="sl" for="size">Change the number of ${c.item}</label><input type="range" id="size" min="0" max="${sizes.length-1}" step="1" value="${c.start}">
+    ${guess===c.q3.ok?"":`<p><b>Your first guess:</b> ${c.q3.opts[guess][0]}</p>`}
+    <p><small>Times: 1,000 ${c.units} per second. ${c.note}</small></p>
+    <div class="java"><h2>In Java</h2><pre></pre><p>${c.java[1]}</p></div>`;
+  $("result").querySelector(".java pre").textContent=c.java[0];
+  const upd=()=>{const n=sizes[+$("size").value],a=c.sf(n),b=c.ff(n),u=x=>`${fmt(x)} ${x===1?c.unit:c.units}`,m=Math.max(a,b);
+    $("rh").textContent=`With ${fmt(n)} ${c.item}`;$("sn").textContent=u(a);$("fn").textContent=u(b);
+    $("sb").style.width=a/m*100+"%";$("fb").style.width=b/m*100+"%";$("st").textContent=howLong(a);$("ft").textContent=howLong(b);
+    $("size").setAttribute("aria-valuetext",`${fmt(n)} ${c.item}`)};
+  $("size").oninput=upd;upd();
+  $("frame").hidden=true;$("result").hidden=false;
+}
+function nav(ready){
+  $("back").disabled=step===0;$("next").disabled=step===LAST||!done[step];$("next").classList.toggle("ready",!!ready&&step!==LAST);
+  $("progress").innerHTML=[...CASES.map(c=>c.id),"recap"].map((id,k)=>`<li class="${done[k+1]?"ok":k+1===step?"now":""}">${done[k+1]?ICON.ok:ICON[id]}</li>`).join("")}
+const plain=c=>c.name.replace("The ","").replace(/^./,x=>x.toUpperCase());
+// the same list on the first and the last screen; the last one shows the results
+function appList(fixed){return`<div class="board"><ul>${CASES.map(c=>{const n=(c.sizes||SIZES)[c.start],b=c.ff(n);
+  return`<li class="${fixed?"got":""}">${ICON[c.id]}<span><span class="top"><span>${plain(c)}</span>${stars(fixed?5:1)}</span>${fixed?`${c.need} <b>→ ${c.answer}</b><small>With ${fmt(n)} ${c.item}: from ${fmt(c.sf(n))} to ${fmt(b)} ${b===1?c.unit:c.units}</small>`:""}</span></li>`}).join("")}</ul></div>`}
+function intro(){
+  $("title").textContent="Fix the slow app";$("rule").innerHTML="<b>Rule:</b> the fewer steps an app needs, the faster it is.";
+  $("result").innerHTML=`<h2>Five apps. All of them work, but far too slowly.</h2><p>In each case, you will:</p>
+    <ol class="plan"><li>do the slow app’s work by hand,</li><li>find out why it needs so many steps,</li><li>choose a structure that suits the job,</li><li>use the fixed app and compare.</li></ol>
+    ${appList(false)}
+    <p class="end">Nothing is graded. If you get stuck, you’ll get a hint.</p>`;
+  done[0]=true;nav(true);setTask("","press Next to open the first app.")}
+function recap(){
+  $("title").textContent="The apps are fixed";$("rule").innerHTML="<b>Rule:</b> first ask what the app must do again and again. Then choose the structure.";
+  $("result").innerHTML=`<h2>Five apps. All of them are fast now.</h2>${appList(true)}
+    <p class="end">You could see which version was faster. How would you prove it? That is where DSA II begins.</p>`;
+  done[LAST]=true;nav(false);setTask("Step done:","compare each app before and after your fix.");confetti(60)}
+async function play(){
+  run++;tapper=null;sc=null;document.body.classList.remove("asking");document.querySelectorAll(".cf").forEach(d=>d.remove());
+  setFeedback();buttons([]);
+  const c=CASES[step-1];document.body.dataset.app=c?c.id:"plain";
+  $("result").replaceChildren();$("result").hidden=!!c;$("frame").hidden=!c;
+  if(!c){measure();step?recap():intro();return}
+  $("title").textContent=`Case ${step} of ${CASES.length}: ${c.name.replace("The ","")}`;
+  $("rule").innerHTML="<b>Rule:</b> "+c.rule;$("icon").innerHTML=ICON[c.id];$("name").textContent=plain(c);
+  $("review").innerHTML=stars(1)+`<span>${c.bad}</span>`;$("review").hidden=false;$("inside").innerHTML="<b>Inside:</b> "+c.now;
+  $("code").innerHTML="";if(c.code){const p=document.createElement("pre");p.textContent=c.code;$("code").append(p)}
+  phase="slow";before=0;count=0;measure();c.first();add(0);nav(false);
+  try{
+    await c.slow();
+    before=count;await ask(c.q1);await ask(c.q2);
+    phase="fast";count=0;add(0);$("review").hidden=true;$("code").innerHTML="";$("inside").innerHTML="<b>Your fix:</b> "+c.fix;
+    await c.fast();
+    const g=await ask(c.q3);
+    done[step]=true;results(c,g);nav(true);setTask("Step done:","press Next.");reveal();
+  }catch(e){if(e!==CANCEL)throw e}
+}
+function go(n){step=n;play();$("task").focus({preventScroll:true});app.scrollIntoView({block:"start"})}
+$("back").onclick=()=>go(step-1);
+$("next").onclick=()=>go(step+1);
+$("restart").onclick=()=>play();
+
+/* ---------- layout follows the width of #app, which is never recreated ---------- */
+function measure(){const w=app.clientWidth;app.classList.toggle("wide",w>=560);W=w-20-6-20}   // page padding, frame border, frame padding
+function relayout(){measure();draw()}
+if("ResizeObserver" in window)new ResizeObserver(relayout).observe(app);
+window.addEventListener("resize",relayout);
+play();
+</script>
+</body>
+</html>
