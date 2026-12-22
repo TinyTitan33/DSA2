@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>How do we prove it?</title>
+<style>
+:root{
+  color-scheme:light;
+  --ink:#17263C; --muted:#4C5B70; --bg:#E6EFE4; --panel:#FFFFFF; --line:#C9D4DE;
+  --action:#1D4482; --on:#FFFFFF;
+  --sky:#CFE8F5; --stand:#8B9BB0; --grass:#5DB071; --grass2:#53A567; --clay:#C9603A; --chalk:#FFFFFF;
+  --r1:#FFD23F; --r2:#8FDCFF; --gold:#FFD23F; --board:#17263C;
+  --good:#1F7340; --bad:#A33A12; --how:#5B3E96;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+p,h1,ul{margin:0}
+button,input{font:inherit;color:inherit;margin:0}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #E08A00;outline-offset:2px}
+.strip:focus{outline:none}
+svg text{font-family:inherit}
+svg{display:block}
+
+#app{max-width:860px;margin:0 auto;background:var(--panel);min-height:100vh;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--bar,var(--ink));color:var(--on);transition:background .35s}
+.bar>div{flex:1;min-width:0}
+.bar small{display:block;font-size:13px;color:#E4ECF6}
+.bar h1{font-size:18px;line-height:1.2}
+.restart{flex:none;min-height:44px;padding:4px 12px;border:1px solid rgba(255,255,255,.6);border-radius:8px;background:transparent;color:var(--on);font-size:14px}
+#screens{flex:1}
+
+.strip{padding:12px 14px;min-height:150px}
+.strip>*+*{margin-top:8px}
+.fb{border-radius:0}
+.tag{display:inline-block;color:var(--on);font-weight:700;font-size:14px;border-radius:6px;padding:1px 8px;margin-right:6px}
+.tag.good{background:var(--good)} .tag.bad{background:var(--bad)} .tag.how{background:var(--how)}
+.rule{color:#33435A}
+/* the card holds the one thing to do now. Its colour tells what kind of thing it is */
+.card{border-radius:12px;padding:10px 12px;border-left:7px solid;box-shadow:0 1px 4px rgba(23,38,60,.18)}
+.card.q{background:#FFE9A6;border-color:#E39A00}
+.card.do{background:#DCE9FF;border-color:#3D74D6}
+.card.done{background:#D6F0DC;border-color:var(--good)}
+.cardtop{display:flex;align-items:center;gap:10px}
+.icon{flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--on);font-size:21px;font-weight:800;line-height:1}
+.q .icon{background:#A85D00} .do .icon{background:#2B5DB8} .done .icon{background:var(--good)}
+.task{font-size:19px;line-height:1.25;font-weight:750}
+.card .answers{margin-top:10px}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #fff;margin-right:6px;vertical-align:-2px}
+.answers button{white-space:normal}
+.dot+span,.fn{white-space:nowrap}
+@media (max-width:350px){.dot{width:11px;height:11px;margin-right:4px;vertical-align:-1px}}
+@keyframes pop{0%{opacity:0;transform:translateY(10px) scale(.98)}60%{opacity:1;transform:translateY(-2px) scale(1.01)}100%{transform:none}}
+.card.pop{animation:pop .38s ease-out}
+@keyframes enter{from{opacity:0}to{opacity:1}}
+.scene{animation:enter .35s ease-out}
+.answers{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.answers.one{grid-template-columns:minmax(0,1fr)}
+.answers button{min-height:48px;padding:6px 6px;border:0;border-radius:10px;background:var(--action);color:var(--on);font-weight:600;line-height:1.2}
+.chip{display:inline-block;background:#E3EAF4;border-radius:6px;padding:0 7px;font-weight:700;white-space:nowrap}
+.nw{white-space:nowrap}
+
+.slider{padding:10px 14px 12px}
+.slider p{text-align:center}
+.srow{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:10px;align-items:center}
+.srow button{height:44px;border:2px solid var(--action);border-radius:10px;background:var(--panel);color:var(--action);font-size:24px;font-weight:700;line-height:1;padding:0}
+.srow input{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;cursor:pointer;touch-action:pan-y}
+.srow input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--line)}
+.srow input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:var(--action);border:3px solid var(--on);box-shadow:0 0 0 2px var(--action)}
+.srow input::-moz-range-track{height:8px;border-radius:4px;background:var(--line)}
+.srow input::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--action);border:3px solid var(--on);box-shadow:0 0 0 2px var(--action)}
+.slider.off{opacity:.4}
+.slider.off *{cursor:default}
+
+.nav{position:sticky;bottom:0;z-index:5;display:flex;justify-content:space-between;gap:10px;padding:8px 12px;background:var(--panel);border-top:1px solid var(--line)}
+.nav button{min-height:46px;min-width:110px;border-radius:10px;font-weight:700;border:2px solid var(--line);background:var(--panel);color:var(--ink)}
+.nav button:disabled{color:#5F6E82;background:#EEF1F5;border-color:#EEF1F5;cursor:default}
+.nav .next.ready{background:var(--action);border-color:var(--action);color:var(--on)}
+
+.recap{list-style:none;padding:14px;display:grid;gap:10px}
+.recap li{border-left:5px solid var(--gold);padding-left:12px;font-size:17px}
+.under{padding:12px 14px}
+
+@keyframes cheer{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.cheer .row{animation:cheer .35s ease-in-out 4}
+.cheer .row:nth-child(even){animation-delay:.12s}
+@media (prefers-reduced-motion:reduce){.cheer .row,.card.pop,.scene{animation:none}.ref{animation:none !important}.bar{transition:none}}
+
+/* short, wide windows (a phone on its side): text left, picture right */
+#app.low .screen{display:grid;grid-template-columns:minmax(0,44fr) minmax(0,56fr);align-items:start}
+#app.low{max-width:1000px}
+#app.low .strip{position:sticky;top:0;padding:8px 10px;min-height:0;font-size:15px}
+#app.low .task{font-size:16.5px}
+#app.low .card{padding:7px 9px}
+#app.low .icon{width:28px;height:28px;font-size:17px}
+#app.low .card .answers{margin-top:7px}
+#app.low .strip>*+*{margin-top:6px}
+#app.low .bar{padding:3px 10px}
+#app.low .nav{padding:4px 10px}
+#app.low .nav button,#app.low .restart{min-height:44px}
+#app.low .slider{padding:4px 10px}
+#app.low .answers button{min-height:44px}
+@media (max-width:350px){.answers button{font-size:15px}.strip{padding:10px}}
+@media (max-width:359px){.restart span{display:none}.bar{padding:6px 10px}.bar small{font-size:12px;white-space:nowrap}.bar h1{font-size:16.5px}}
+#app.low .stad+.slider p{display:none}
+#app.low .sb{padding:4px 12px}
+
+/* how far am I: one mark for each screen */
+.prog{display:flex;gap:3px;padding:0 12px 7px;background:var(--bar,var(--ink));transition:background .35s}
+.prog i{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.3)}
+.prog i.on{background:var(--gold)}
+.prog i.first{margin-left:7px}
+#app.low .prog{padding-bottom:4px}
+/* the three endings */
+.ends{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:2px 12px 10px}
+.end{text-align:center;border-radius:10px;background:#EEF3F8;padding:5px 2px 6px;font-size:15px;font-weight:700;line-height:1.25}
+.end svg,.answers .door svg{margin:0 auto 2px}
+.end.lit{background:#D6F0DC;box-shadow:inset 0 0 0 2px var(--good)}
+.end small{display:block;font-size:13px;font-weight:500}
+.answers .door{display:block;font-weight:700;white-space:nowrap}
+.answers .door svg{background:#FFFFFF;border-radius:6px}
+.ref{animation:enter .8s ease-out}
+.meas .ref{animation:none}
+/* blackboard with one fraction */
+.coach{background:#23463A;color:#FFFFFF;padding:12px 14px 16px;border:6px solid #A9794B;text-align:center}
+.trail{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 10px;color:#C3D8CC;font-size:15px;min-height:46px}
+.big{font-size:27px;color:var(--gold);margin-top:8px;min-height:104px;display:flex;align-items:center;justify-content:center}
+.big.pop{animation:pop .45s ease-out}
+.q2{display:inline-flex;flex-direction:column;text-align:center;line-height:1.3;font-weight:700;white-space:nowrap;vertical-align:middle}
+.q2 i{font-style:normal;border-bottom:2px solid currentColor;padding:0 8px 2px}
+.q2 u{text-decoration:none;padding:2px 8px 0}
+.q2 .q2{font-size:.82em}
+.answers .q2{font-size:16px}
+.why{font-size:15px;margin-top:8px}
+.needle{transition:transform .5s ease-in-out}
+@media (prefers-reduced-motion:reduce){.needle{transition:none}.big.pop{animation:none}}
+#app.low .big{min-height:84px;font-size:23px}
+#app.low .coach{padding:6px 10px 8px}
+@media (max-width:350px){.big{font-size:23px}.trail{font-size:14px;gap:4px 6px}.answers .q2{font-size:14px}.answers .door{font-size:14px}}
+.under{text-align:center}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="bar"><div><small id="where"></small><h1 id="title"></h1></div><button class="restart" id="restart" type="button">Restart<span> step</span></button></header>
+  <div class="prog" id="prog" aria-hidden="true"></div>
+  <main id="screens"></main>
+  <nav class="nav" aria-label="Steps"><button id="back" type="button">Back</button><button id="next" class="next" type="button">Next</button></nav>
+</div>
+<script>
+"use strict";
+/* ==================================================================
+   SHARED PARTS: page frame, questions, slider, stadium
+   ================================================================== */
+const $ = id => document.getElementById(id);
+const app = $("app"), host = $("screens"), backBtn = $("back"), nextBtn = $("next");
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const whole = v => Math.round(v).toLocaleString("en-US");
+function short(v){                         // quotients: whole numbers from 100 on, else 3 or 4 digits
+  if (v >= 100) return whole(v);
+  if (v >= 1) return Number.isInteger(v) ? String(v) : v.toFixed(3);
+  return v.toLocaleString("en-US", {maximumSignificantDigits:3});
+}
+function h(tag, cls, html){
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (html !== undefined) el.innerHTML = html;
+  return el;
+}
+// 1, 2, 5, 10, 20, 50, 100, ...
+function sizes(from, to){
+  const out = [];
+  for (let p = 1; p <= to; p *= 10) [1, 2, 5].forEach(k => { if (k * p >= from && k * p <= to) out.push(k * p); });
+  return out;
+}
+
+/* ---- one screen: text strip and picture ---- */
+const TAGS = {good:"Right!", bad:"Not quite:", how:"Here's how:"};
+function makeScreen(def){
+  const S = {el:h("div", "screen"), strip:h("div", "strip"), scene:h("div", "scene"), done:false, drawers:[]};
+  const rule = h("p", "rule", def.rule || ""), fb = h("p", "fb"), task = h("p", "task"), answers = h("div", "answers");
+  const card = h("div", "card q"), top = h("div", "cardtop"), icon = h("span", "icon");
+  icon.setAttribute("aria-hidden", "true");
+  top.append(icon, task); card.append(top, answers);
+  rule.hidden = !def.rule; fb.hidden = true;
+  S.strip.tabIndex = -1;
+  S.strip.setAttribute("aria-live", "polite");
+  S.strip.append(rule, fb, card);
+  S.el.append(S.strip, S.scene);
+  // The text area may grow but never shrinks while a picture is in use, so nothing jumps under the finger
+  let high = 0, queued = false;
+  S.unlock = () => { high = 0; S.strip.style.minHeight = ""; };
+  S.hold = () => {
+    if (!def.steady || queued) return;
+    queued = true;
+    queueMicrotask(() => { queued = false; if (!S.el.isConnected || S.el.hidden || app.classList.contains("low")) return; high = Math.max(high, S.strip.offsetHeight); S.strip.style.minHeight = high + "px"; });
+  };
+  S.rule = t => { rule.innerHTML = t; rule.hidden = !t; };
+  S.say = (kind, t) => { fb.hidden = !t; fb.innerHTML = (kind ? '<span class="tag ' + kind + '">' + TAGS[kind] + "</span> " : "") + (t || ""); S.hold(); };
+  // kind: q = a question, do = something to do with the slider, done = finished
+  S.task = (t, kind) => {
+    kind = kind || "q";
+    task.innerHTML = t;
+    icon.textContent = {q:"?", do:"↔", done:"✓"}[kind];
+    card.className = "card " + kind; void card.offsetWidth; card.classList.add("pop");
+    S.hold();
+  };
+  S.answers = (list, one) => {
+    const had = answers.contains(document.activeElement);
+    answers.textContent = "";
+    answers.className = "answers" + (one ? " one" : "");
+    answers.hidden = !list.length;
+    list.forEach(o => { const b = h("button", "", o.t); b.type = "button"; b.onclick = o.on; answers.append(b); });
+    if (had) S.strip.focus({preventScroll:true});
+    S.hold();
+  };
+  // first wrong answer: a hint that fits this answer. Second wrong answer: the solution.
+  S.ask = (q, then) => {
+    let wrong = 0;
+    S.task(q.task);
+    S.answers(q.opts.map(o => ({t:o.t, on(){
+      if (o.ok){ S.unlock(); S.answers([]); S.say("good", q.right); then(true); }
+      else if (++wrong === 1) S.say("bad", o.why);
+      else { S.unlock(); S.answers([]); S.say("how", q.how || q.right); then(false); }
+    }})), q.one);
+  };
+  S.finish = () => {
+    S.done = true;
+    S.answers([]);
+    S.task(def.last ? def.last : "Step done. Press Next.", "done");
+    S.el.classList.remove("cheer"); void S.el.offsetWidth; S.el.classList.add("cheer");
+    refreshNav();
+  };
+  S.draw = () => S.drawers.forEach(d => d());
+  S.width = () => S.scene.clientWidth || 320;
+  S.answers([]);
+  return S;
+}
+
+let at = 0;
+const made = [];
+function refreshNav(){
+  const S = made[at], last = at === SCREENS.length - 1;
+  backBtn.disabled = at === 0;
+  nextBtn.hidden = last;
+  nextBtn.disabled = !S || !S.done;
+  nextBtn.classList.toggle("ready", !!S && S.done);
+}
+function show(i, fresh){
+  at = i;
+  const def = SCREENS[i];
+  $("where").textContent = "Step " + def.step + " · " + (def.place || PAGE);
+  app.style.setProperty("--bar", def.bar || "var(--ink)");
+  $("title").textContent = def.title;
+  $("prog").innerHTML = SCREENS.map((d, k) => '<i class="' + (k <= i ? "on" : "") + (k && d.step !== SCREENS[k - 1].step ? " first" : "") + '"></i>').join("");
+  if (fresh && made[i]){ made[i].el.remove(); made[i] = null; }
+  made.forEach((s, k) => { if (s) s.el.hidden = k !== i; });
+  if (!made[i]){
+    const S = made[i] = makeScreen(def);
+    host.append(S.el);
+    def.build(S);
+  }
+  made[i].draw();
+  refreshNav();
+}
+function go(i, fresh){ show(i, fresh); scrollTo(0, 0); made[i].strip.focus({preventScroll:true}); }
+backBtn.onclick = () => at > 0 && go(at - 1);
+nextBtn.onclick = () => made[at].done && go(at + 1);
+$("restart").onclick = () => go(at, true);
+
+let lastW = 0;
+function relayout(){
+  const w = (host.clientWidth || 320) + (innerHeight < 600 ? .5 : 0), low = innerHeight < 480 && innerWidth > innerHeight && innerWidth >= 540;
+  const changed = low !== app.classList.contains("low");
+  app.classList.toggle("low", low);
+  if (w === lastW && !changed) return;
+  lastW = w;
+  made.forEach(s => s && s.unlock());
+  if (made[at]){ made[at].draw(); made[at].hold(); }
+}
+let frame = 0;
+const soon = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(relayout); };
+if ("ResizeObserver" in window) new ResizeObserver(soon).observe(host);
+addEventListener("resize", soon);
+function start(){ relayout(); show(0); }
+
+/* ---- slider for n. onMove: while it moves. onRest: when it is let go ---- */
+function makeSlider(S, values, first, onMove, onRest, last){
+  const s = {i:values.indexOf(first), values, last:last === undefined ? values.length - 1 : last};
+  const el = h("div", "slider"), lab = h("p"), row = h("div", "srow"), input = h("input");
+  input.type = "range"; input.min = 0; input.max = s.last; input.step = 1; input.value = s.i;
+  input.setAttribute("aria-label", "Job size n");
+  const label = () => { const t = "n = " + whole(values[s.i]); lab.innerHTML = "Job size <b>" + t + "</b>"; input.setAttribute("aria-valuetext", t); };
+  const set = i => { s.i = Math.max(0, Math.min(s.last, i)); input.value = s.i; label(); onMove(values[s.i]); };
+  const step = (d, sign, name) => { const b = h("button", "", sign); b.type = "button"; b.setAttribute("aria-label", name); b.onclick = () => { set(s.i + d); onRest(values[s.i], s.i === s.last); }; return b; };
+  input.oninput = () => set(+input.value);
+  input.onchange = () => onRest(values[s.i], s.i === s.last);
+  const less = step(-1, "−", "Smaller n"), more = step(1, "+", "Bigger n");
+  s.on = yes => { [less, input, more].forEach(x => { x.disabled = !yes; }); el.classList.toggle("off", !yes); };
+  row.append(less, input, more); el.append(lab, row); S.scene.append(el);
+  s.extend = i => { s.last = i; input.max = i; set(i); };
+  label();
+  return s;
+}
+
+/* ---- the runner: a small figure, feet at 0,0 ---- */
+function limbs(mode, p){
+  const pt = (x, y, len, a) => [x + len * Math.sin(a), y + len * Math.cos(a)];
+  const leg = q => {
+    const a = mode === "run" ? Math.sin(q) * .85 : (q ? .16 : -.16), bend = mode === "run" ? .25 + .75 * Math.max(0, Math.cos(q)) : 0;
+    const k = pt(0, -18, 9.5, a), f = pt(k[0], k[1], 9.5, a - bend);
+    return "M0 -18L" + k.join(" ") + "L" + f.join(" ");
+  };
+  const arm = (q, side) => {
+    if (mode === "win") return "M0 -31L" + side * 7 + " -38L" + side * 9 + " -47";
+    if (mode === "stand") return "M0 -31L" + side * 4 + " -25L" + side * 4 + " -18";
+    const a = -Math.sin(q) * .9, e = pt(0, -31, 7.5, a), f = pt(e[0], e[1], 7, a + 1.3);
+    return "M0 -31L" + e.join(" ") + "L" + f.join(" ");
+  };
+  return {l1:leg(mode === "run" ? p : 0), l2:leg(mode === "run" ? p + Math.PI : 1), a1:arm(p, 1), a2:arm(p + Math.PI, -1)};
+}
+function runnerSvg(color, mode){
+  const q = limbs(mode, 0), st = "fill:none;stroke-linecap:round;stroke-linejoin:round;";
+  return '<path class="l2" d="' + q.l2 + '" style="' + st + 'stroke:var(--ink);stroke-width:4.5"/><path class="a2" d="' + q.a2 + '" style="' + st + 'stroke:#7A4A2B;stroke-width:3.5"/>' +
+    '<path class="l1" d="' + q.l1 + '" style="' + st + 'stroke:var(--ink);stroke-width:4.5"/>' +
+    '<path d="M0 -31V-19" style="stroke:var(--ink);stroke-width:13;stroke-linecap:round"/><path d="M0 -31V-19" style="stroke:' + color + ';stroke-width:9.5;stroke-linecap:round"/>' +
+    '<circle cx="1" cy="-43" r="6" style="fill:#7A4A2B;stroke:var(--ink);stroke-width:1.5"/><path class="a1" d="' + q.a1 + '" style="' + st + 'stroke:#7A4A2B;stroke-width:3.5"/>';
+}
+function pose(g, mode, p){
+  const q = limbs(mode, p || 0);
+  for (const k in q) g.querySelector("." + k).setAttribute("d", q[k]);
+}
+
+/* ---- stand with crowd ---- */
+const SHIRTS = ["#FFD23F", "#8FDCFF", "#FFFFFF", "#E8775A", "#B9A5E8", "#9FD8A9"];
+function crowdSvg(W, H){
+  let s = '<rect width="' + W + '" height="' + H + '" style="fill:var(--sky)"/><rect y="12" width="' + W + '" height="' + (H - 12) + '" style="fill:var(--stand)"/>';
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let r = 0; r * 14 + 22 < H; r++){
+    s += '<g class="row">';
+    for (let x = 6 + (r % 2) * 7; x < W; x += 14) if (rnd() > .16){
+      const y = 20 + r * 14, c = SHIRTS[Math.floor(rnd() * SHIRTS.length)];
+      s += '<path d="M' + (x - 5) + " " + (y + 11) + "q0 -7 5 -7t5 7Z" + '" style="fill:' + c + '"/><circle cx="' + x + '" cy="' + y + '" r="3.4" style="fill:#7A4A2B"/>';
+    }
+    s += "</g>";
+  }
+  return s;
+}
+const txt = (x, y, size, t, o) => { o = o || {}; return '<text x="' + x + '" y="' + y + '" font-size="' + size + '" text-anchor="' + (o.a || "start") + '" font-weight="' + (o.w || 700) + '" style="fill:' + (o.c || "var(--ink)") + '"' + (o.k ? ' class="' + o.k + '"' : "") + ">" + t + "</text>"; };
+
+/* ---- three kinds of athletes. draw: the figure at 0,0. pose: stand, win or go (p = phase of the movement) ---- */
+const SKIN = "#7A4A2B", ROUND = "fill:none;stroke-linecap:round;stroke-linejoin:round;";
+const line = (cls, d, color, w) => '<path class="' + cls + '" d="' + d + '" style="' + ROUND + "stroke:" + color + ";stroke-width:" + w + '"/>';
+const ATHLETES = {
+  runner:{draw:c => runnerSvg(c, "stand"), pose:(g, mode, p) => pose(g, mode === "go" ? "run" : mode, p)},
+  swimmer:{
+    draw:c => '<g class="up"><g class="arms"></g>' + line("", "M0 -21V-6", "var(--ink)", 14) + line("", "M0 -21V-6", c, 10.5) +
+      '<circle cx="0" cy="-35" r="6.5" style="fill:' + SKIN + ';stroke:var(--ink);stroke-width:1.5"/><path d="M-6.5 -36a6.5 6.5 0 0 1 13 0Z" style="fill:' + c + ';stroke:var(--ink);stroke-width:1.5"/>' +
+      '<ellipse cx="0" cy="-1" rx="15" ry="4.5" style="fill:#BDEBFF"/></g>' +
+      '<g class="flat">' + line("kick", "", "#FFFFFF", 3) + line("", "M-22 -4L-4 -7", "var(--ink)", 11) + line("", "M-22 -4L-4 -7", c, 7.5) + line("arm", "", SKIN, 4.5) +
+      '<circle cx="4" cy="-10" r="6.5" style="fill:' + SKIN + ';stroke:var(--ink);stroke-width:1.5"/><path d="M-2.5 -11a6.5 6.5 0 0 1 13 0Z" style="fill:' + c + ';stroke:var(--ink);stroke-width:1.5"/></g>',
+    pose(g, mode, p){
+      const go = mode === "go", q = s => g.querySelector(s);
+      q(".flat").style.display = go ? "" : "none"; q(".up").style.display = go ? "none" : "";
+      if (go){
+        q(".arm").setAttribute("d", "M-3 -9L" + (-3 + 14 * Math.cos(p * .8)) + " " + (-9 + 11 * Math.sin(p * .8)));
+        const k = 3 * Math.sin(p * 2);
+        q(".kick").setAttribute("d", "M-29 " + (-5 + k) + "l-5 -5M-30 " + (-3 - k) + "l-7 -1");
+      } else q(".arms").innerHTML = line("", mode === "win" ? "M-5 -23L-11 -31L-11 -41M5 -23L11 -31L11 -41" : "M-6 -22L-11 -14L-9 -5M6 -22L11 -14L9 -5", SKIN, 4);
+    }},
+  cyclist:{
+    draw(c){
+      const wheel = x => '<circle cx="' + x + '" cy="-9" r="9" style="fill:none;stroke:#F2F6FB;stroke-width:2.2"/>';
+      return wheel(-13) + wheel(13) + line("spokes", "", "#B9C6D8", 1.4) + line("", "M-13 -9L-6 -21L8 -21L13 -9M-6 -21L0 -9L8 -21L10 -26M0 -9L-13 -9", "#F2F6FB", 2.2) +
+        line("leg", "", "#C9D6E8", 4) + line("", "M-6 -25L3 -36", "var(--ink)", 12) + line("", "M-6 -25L3 -36", c, 9) + line("arm", "", SKIN, 3.8) +
+        '<circle cx="8" cy="-44" r="6" style="fill:' + SKIN + ';stroke:var(--ink);stroke-width:1.5"/><path d="M1.5 -45a6.5 6.5 0 0 1 13 0Z" style="fill:' + c + ';stroke:var(--ink);stroke-width:1.5"/>';
+    },
+    pose(g, mode, p){
+      const w = p * .7, q = s => g.querySelector(s), x = 5 * Math.cos(w), y = -9 + 5 * Math.sin(w);
+      q(".leg").setAttribute("d", "M-6 -23L" + (4 + x * .5) + " " + (-18 + (y + 9) * .6) + "L" + x + " " + y);
+      q(".arm").setAttribute("d", mode === "win" ? "M2 -35L-5 -42L-7 -51M4 -35L13 -40L18 -49" : "M3 -35L6 -27L11 -26");
+      const c = 8 * Math.cos(w), s = 8 * Math.sin(w);
+      q(".spokes").setAttribute("d", [-13, 13].map(o => "M" + (o - c) + " " + (-9 - s) + "L" + (o + c) + " " + (-9 + s) + "M" + (o + s) + " " + (-9 - c) + "L" + (o - s) + " " + (-9 + c)).join(""));
+    }}
+};
+
+/* ---- three places. back: the picture above the lanes, ground: beside the lanes, lane: fill of a lane ---- */
+const PLACES = {
+  dusk:{who:"runner", text:"#FFFFFF", pole:"#FFFFFF", ground:["#3B6350", "#335746"], block:"#A7B3C2", lane:"#CF6A40", edge:"#FFE3C2", edgeStyle:"stroke-width:1.5", defs:"",
+    back(W, H){
+      let s = '<rect width="' + W + '" height="' + H + '" style="fill:#F2875F"/><rect y="' + H * .4 + '" width="' + W + '" height="' + H * .6 + '" style="fill:#F9B074"/><circle cx="' + W * .12 + '" cy="' + H * .62 + '" r="' + H * .3 + '" style="fill:#FFE9A6"/>';
+      s += '<path d="M0 ' + H + "V" + H * .78 + "L" + W * .3 + " " + H * .66 + "H" + W * .7 + "L" + W + " " + H * .78 + "V" + H + 'Z" style="fill:#5A3558"/>';
+      [.06, .94].forEach(k => { s += '<path d="M' + W * k + " " + H + 'V7" style="stroke:#3D2340;stroke-width:4"/><rect x="' + (W * k - 11) + '" y="3" width="22" height="10" rx="2" style="fill:#FFF6D0;stroke:#3D2340;stroke-width:2"/>'; });
+      return s;
+    }},
+  track:{who:"runner", text:"var(--ink)", pole:"var(--ink)", ground:["#5DB071", "#53A567"], block:"#A7B3C2", lane:"#C9603A", edge:"#FFFFFF", edgeStyle:"stroke-width:1.5", defs:"", back:crowdSvg},
+  pool:{who:"swimmer", text:"var(--ink)", pole:"var(--ink)", ground:["url(#tiles)", "url(#tiles)"], block:"#8C9BAE", lane:"url(#water)", edge:"#E2483D", edgeStyle:"stroke-width:4;stroke-dasharray:9 7",
+    defs:'<pattern id="tiles" width="22" height="22" patternUnits="userSpaceOnUse"><rect width="22" height="22" style="fill:#F6EBD6"/><path d="M0 .5H22M.5 0V22" style="stroke:#E6D6B8;stroke-width:1"/></pattern>' +
+      '<pattern id="water" width="28" height="12" patternUnits="userSpaceOnUse"><rect width="28" height="12" style="fill:#2BA3DB"/><path d="M0 7q7 -5 14 0t14 0" style="fill:none;stroke:#8FD8F7;stroke-width:1.6"/></pattern>',
+    back(W, H){
+      let s = '<rect width="' + W + '" height="' + H + '" style="fill:#BFE6EE"/>';
+      for (let x = 10; x < W; x += 62) s += '<rect x="' + x + '" y="14" width="46" height="' + (H - 24) + '" rx="3" style="fill:#EAF8FB;stroke:#7FB9C6;stroke-width:2"/><path d="M' + (x + 23) + ' 14v' + (H - 24) + '" style="stroke:#7FB9C6;stroke-width:2"/>';
+      s += '<g class="row"><path d="M0 4H' + W + '" style="stroke:#3B6C7B;stroke-width:1.5"/>';
+      for (let x = 2, k = 0; x < W; x += 16, k++) s += '<path d="M' + x + ' 4h12l-6 11Z" style="fill:' + ["#E2483D", "#FFD23F", "#1D7FB0"][k % 3] + '"/>';
+      return s + '</g><rect y="' + (H - 5) + '" width="' + W + '" height="5" style="fill:#3B8CA3"/>';
+    }},
+  night:{who:"cyclist", text:"#FFFFFF", pole:"#F2F6FB", ground:["#20443F", "#1B3B38"], block:"#8C9BAE", lane:"#667287", edge:"#FFD23F", edgeStyle:"stroke-width:2;stroke-dasharray:14 10", mid:true, defs:"",
+    back(W, H){
+      let s = '<rect width="' + W + '" height="' + H + '" style="fill:#1A1F45"/>', seed = 11;
+      const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      for (let k = 0; k < W / 14; k++) s += '<circle cx="' + rnd() * W + '" cy="' + rnd() * H * .5 + '" r="1.1" style="fill:#FFFFFF"/>';
+      s += '<circle cx="' + (W - 26) + '" cy="16" r="9" style="fill:#FFF3C4"/>';
+      for (let x = 0; x < W;){
+        const w = 20 + rnd() * 18, t = H * (.42 + rnd() * .32);
+        s += '<rect x="' + x + '" y="' + t + '" width="' + (w + 1) + '" height="' + (H - t) + '" style="fill:' + (rnd() > .5 ? "#39406F" : "#2D3360") + '"/>';
+        for (let a = x + 4; a < x + w - 5; a += 7) for (let b = t + 4; b < H - 5; b += 8) if (rnd() > .45) s += '<rect x="' + a + '" y="' + b + '" width="3.5" height="4" style="fill:#FFD98A"/>';
+        x += w;
+      }
+      return s;
+    }}
+};
+
+/* ---- the race course. The longer lane always fills the field, the other one has its true share ---- */
+function makeStadium(S, fns, board, placeName, o){
+  o = o || {};
+  const el = h("div", "stad"), P = PLACES[placeName], A = ATHLETES[P.who];
+  S.scene.append(el);
+  let TOP = 66; const ROW = fns.length > 2 ? 80 : 86, X0 = 24, WORD = o.word || "steps";
+  const T = {n:1, el};
+  let parts = null, max = 0, frame = 0, then = 0, phase = 0, placed = false;
+  // stage of the athletes: fade (leave the old finish), wait (stand at the start), run (always forward), rest
+  let stage = "rest", clock = 0;
+  const FADE = .14, WAIT = .28, FIELD = 1.6;   // seconds; FIELD = time to run the whole field
+  // for each lane: length now, speed of the change, length to reach (all as a share of the field)
+  const lanes = fns.map(() => ({x:0, v:0, to:0, man:0, mode:""}));
+  T.draw = () => {
+    const tight = o.flat || innerHeight < 720 || fns.length > 2, real = S.width(), k = real > 620 && innerHeight > (fns.length > 2 ? 800 : 640) ? 1.3 : 1, W = real / k;
+    TOP = tight ? 38 : 66;
+    const H = TOP + fns.length * ROW + (fns.length > 2 ? 4 : 8);
+    max = W - X0 - 28;
+    let s = '<svg role="img" width="' + real + '" height="' + H * k + '" viewBox="0 0 ' + W + " " + H + '"><defs>' + P.defs + "</defs>" + P.back(W, TOP);
+    const bw = 214;
+    s += '<rect x="' + (W - bw) / 2 + '" y="' + (tight ? 4 : 5) + '" width="' + bw + '" height="' + (tight ? 30 : 54) + '" rx="7" style="fill:var(--board);stroke:var(--on);stroke-width:2"/>';
+    s += txt(W / 2, 23, 13, "", {a:"middle", w:600, c:"#C8D6E8", k:"b1"}) + txt(W / 2, tight ? 26 : 48, 23, "", {a:"middle", c:"var(--gold)", k:"b2"});
+    fns.forEach((f, i) => { s += '<rect y="' + (TOP + i * ROW) + '" width="' + W + '" height="' + (ROW + 9) + '" style="fill:' + P.ground[i % 2] + '"/>'; });
+    fns.forEach((f, i) => {
+      const y = TOP + i * ROW;
+      s += '<circle cx="17" cy="' + (y + 13) + '" r="7.5" style="fill:' + f.color + ';stroke:' + P.pole + ';stroke-width:2"/><text x="31" y="' + (y + 18) + '" font-size="15" style="fill:' + P.text + '"><tspan font-weight="800">' + f.name + '</tspan><tspan class="v" dx="8" font-weight="600"></tspan></text>';
+      s += '<g class="win"><rect x="' + (W - 60) + '" y="' + (y + 4) + '" width="52" height="19" rx="9.5" style="fill:var(--gold);stroke:var(--ink);stroke-width:1.5"/>' + txt(W - 34, y + 18, 13, "", {a:"middle"}) + "</g>";
+      s += '<rect x="4" y="' + (y + 56) + '" width="' + (X0 - 4) + '" height="24" style="fill:' + P.block + '"/><rect class="lane" x="' + X0 + '" y="' + (y + 56) + '" width="0" height="24" style="fill:' + P.lane + '"/>';
+      s += '<path class="edge" style="fill:none;stroke:' + P.edge + ";" + P.edgeStyle + '"/>';
+      s += '<path d="M' + X0 + " " + (y + 56) + 'v24" style="stroke:var(--chalk);stroke-width:3"/>';
+      s += '<text class="far" x="' + (W - 10) + '" y="' + (y + (o.stick ? 43 : 73)) + '" text-anchor="end" font-size="13" font-weight="700" style="fill:' + (o.stick ? P.text : "#FFFFFF") + '">runs out of the picture →</text>';
+      s += '<g class="flag"><path d="M0 ' + (y + 80) + "V" + (y + 30) + '" style="stroke:' + P.pole + ';stroke-width:2.5"/><path d="M0 ' + (y + 30) + 'h17l-5 6 5 6H0Z" style="fill:var(--chalk);stroke:' + P.pole + ';stroke-width:1.5"/></g>';
+      s += '<g class="man">' + A.draw(f.color) + "</g>";
+    });
+    if (o.stick){
+      const y = TOP, len = o.stick * max;
+      for (let q = 1; q * len <= W - X0 - 4; q++) s += '<path d="M' + (X0 + q * len) + " " + (y + 48) + 'v40" style="stroke:' + P.text + ';stroke-width:2;stroke-dasharray:3 3"/>';
+      for (let q = 1; q < 10; q++) s += '<path d="M' + (X0 + q * len / 10) + " " + (y + ROW + 56) + "v" + (q === 5 ? 13 : 8) + '" style="stroke:var(--ink);stroke-width:1.5"/>';
+    }
+    el.innerHTML = s + "</svg>";
+    const all = c => [...el.querySelectorAll(c)];
+    parts = {svg:el.firstChild, b1:all(".b1")[0], b2:all(".b2")[0], v:all(".v"), win:all(".win"), lane:all(".lane"), edge:all(".edge"), far:all(".far"), flag:all(".flag"), man:all(".man")};
+    if (o.stick){ parts.lane[1].style.fill = "#FFD23F"; parts.edge[1].style.display = parts.flag[1].style.display = parts.man[1].style.display = "none"; }
+    lanes.forEach(q => { q.mode = ""; });
+    labels();
+    paint();
+  };
+  function labels(){                       // texts change at once, lengths glide
+    const v = fns.map(f => f.f(T.n)), sorted = v.slice().sort((p, q) => q - p), least = sorted[sorted.length - 1], big = o.cut ? sorted[1] : sorted[0];
+    const same = x => !o.stick && Math.abs(x - least) < 1e-9 * least, tie = v.filter(same).length > 1;
+    v.forEach((x, i) => {
+      const part = o.stick ? x / v[1] * o.stick : x / big, cut = part > 1.001;   // cut: this lane is longer than the picture
+      lanes[i].to = cut ? 1.3 : part; lanes[i].wins = same(x);
+      if (!parts) return;
+      parts.v[i].textContent = o.stick ? (i ? "= 1 stick" : "= " + short(x / v[1]) + " sticks") : whole(x) + " " + WORD;
+      parts.far[i].style.display = cut ? "" : "none";
+      parts.win[i].style.display = lanes[i].wins ? "" : "none";
+      parts.win[i].lastChild.textContent = tie ? "level" : "wins";
+    });
+    const t = board(T.n), one = TOP < 50, big2 = one ? t[2] || t[1] : t[1];
+    parts.b1.textContent = one ? "" : t[0]; parts.b2.textContent = big2;
+    parts.b2.setAttribute("font-size", one || big2.length > 14 ? 19 : 23);
+    parts.svg.setAttribute("aria-label", "n = " + whole(T.n) + ". " + (o.stick ? fns[0].name + " is " + short(v[0] / v[1]) + " times as long as " + fns[1].name + "." : fns.map((f, i) => f.name + " needs " + whole(v[i]) + " " + WORD).join(", ") + ". " + (tie ? "The shortest lanes are level." : fns[v.indexOf(least)].name + " wins.")));
+  }
+  function paint(){
+    const see = stage === "fade" ? 1 - clock / FADE : stage === "wait" ? Math.min(1, clock / FADE) : 1;
+    lanes.forEach((q, i) => {
+      const w = q.x * max, y = TOP + i * ROW, there = q.man >= q.x;
+      const mode = stage === "run" && !there ? "go" : (stage === "run" || stage === "rest") && q.wins ? "win" : "stand";
+      parts.lane[i].setAttribute("width", w.toFixed(2));
+      parts.edge[i].setAttribute("d", P.mid ? "M" + (X0 + 8) + " " + (y + 68) + "H" + (X0 + Math.max(8, w)) : "M" + X0 + " " + (y + 56) + "h" + w.toFixed(2) + "M" + X0 + " " + (y + 80) + "h" + w.toFixed(2));
+      parts.flag[i].setAttribute("transform", "translate(" + (X0 + w).toFixed(2) + " 0)");
+      parts.man[i].setAttribute("transform", "translate(" + (X0 + q.man * max).toFixed(2) + " " + (y + 73) + ")");
+      parts.man[i].setAttribute("opacity", Math.max(0, see).toFixed(2));
+      if (stage !== "fade" && (mode === "go" || mode !== q.mode)){ A.pose(parts.man[i], mode, phase); q.mode = mode; }
+    });
+  }
+  function tick(t){
+    const dt = Math.min(34, t - then) / 1000;
+    then = t; phase += dt * 15; clock += dt;
+    let gliding = false;
+    lanes.forEach(q => {                   // a soft spring: starts gently, stops gently, can change its goal at any time
+      for (let k = 0; k < 4; k++){ q.v += (100 * (q.to - q.x) - 20 * q.v) * dt / 4; q.x += q.v * dt / 4; }
+      if (Math.abs(q.to - q.x) < .0015 && Math.abs(q.v) < .02){ q.x = q.to; q.v = 0; } else gliding = true;
+    });
+    if (stage === "fade" && clock >= FADE){ stage = "wait"; clock = 0; lanes.forEach(q => { q.man = 0; }); }
+    else if (stage === "wait" && clock >= WAIT && !gliding){ stage = "run"; clock = 0; }
+    else if (stage === "run"){
+      lanes.forEach(q => { q.man = Math.min(q.x, q.man + dt / FIELD); });
+      if (lanes.every(q => q.man >= q.x)) stage = "rest";
+    }
+    paint();
+    frame = gliding || stage !== "rest" ? requestAnimationFrame(tick) : 0;
+  }
+  const wake = () => { if (!frame){ then = performance.now(); frame = requestAnimationFrame(tick); } };
+  T.set = n => {                           // the lanes glide to the new lengths, then a new race starts
+    if (placed && n === T.n) return;
+    T.n = n;
+    labels();
+    if (!placed || calm()){ placed = true; stage = "rest"; lanes.forEach(q => { q.x = q.man = q.to; q.v = 0; }); paint(); return; }
+    if (stage === "run" || stage === "rest"){ stage = "fade"; clock = 0; }
+    else if (stage === "wait") clock = Math.min(clock, FADE);
+    wake();
+  };
+  T.text = labels;
+  T.run = () => {                          // the opening race
+    if (calm()) return;
+    stage = "wait"; clock = 0; lanes.forEach(q => { q.man = 0; });
+    paint(); wake();
+  };
+  S.drawers.push(T.draw);
+  T.draw();
+  return T;
+}
+function recap(S, lines){ S.scene.append(h("ul", "recap", lines.map(t => "<li>" + t + "</li>").join(""))); }
+const log2 = Math.log2;
+
+/* ==================================================================
+   THIS PAGE: a quotient, three endings, a proof
+   ================================================================== */
+const PAGE = "How do we prove it?";
+const C1 = "#FF9FD2", C2 = "#FF7B5C", CG = "#FFD23F";
+const frac = (a, b) => '<span class="q2"><i>' + a + "</i><u>" + b + "</u></span>";
+
+/* ---- three endings: f is the lane, g is the yellow stick. The longer one fills the picture ---- */
+const ENDS = {
+  o:{sign:"f = o(g)", words:"shrinks to 0"},
+  t:{sign:"f = Θ(g)", words:"settles"},
+  w:{sign:"f = ω(g)", words:"grows forever"}
+};
+function endIcon(id){
+  const long = {o:4, t:54, w:60}[id], stick = {o:54, t:18, w:5}[id];
+  return '<svg width="76" height="30" viewBox="0 0 76 30" aria-hidden="true"><rect x="5" y="5" width="' + long + '" height="8" style="fill:var(--clay)"/>' +
+    (id === "w" ? '<path d="M64 9h7M68 5l4 4-4 4" style="fill:none;stroke:var(--ink);stroke-width:2"/>' : "") + '<rect x="5" y="17" width="' + stick + '" height="8" style="fill:var(--gold);stroke:var(--ink);stroke-width:1.2"/></svg>';
+}
+function makeEnds(S, known, lit){
+  const el = h("div", "ends");
+  S.scene.append(el);
+  const E = {el, show(k, l){
+    el.innerHTML = ["o", "w", "t"].map(id => '<div class="end' + (l === id ? " lit" : "") + '">' + endIcon(id) + (k.includes(id) ? ENDS[id].sign : "?") + "<small>" + ENDS[id].words + "</small></div>").join("");
+  }};
+  E.show(known, lit);
+  return E;
+}
+const doors = (ans, why, f, g) => ["o", "w", "t"].map(id => ({t:'<span class="door">' + endIcon(id) + (f ? {o:"o", t:"Θ", w:"ω"}[id] + "(" + g + ")" : ENDS[id].sign) + "</span>", ok:id === ans, why:why[id]}));
+
+/* ---- step 1 ---- */
+function oneNumber(S){
+  const f = {name:"f = n + 100", color:C1, f:n => n + 100}, g = {name:"g = 2·n", color:C2, f:n => 2 * n};
+  const values = sizes(50, 1e4), ratio = values.map(n => f.f(n) / g.f(n));
+  let known = false, asked = false, limit = false, i = 0, seen = 0;
+  const st = makeStadium(S, [f, g], () => { const v = known ? count(ratio[i]) : "?"; return ["f / g", v, "f / g = " + v]; }, "track", {flat:true});
+  const box = h("div");
+  S.scene.append(box);
+  const bars = () => {
+    const real = S.width(), k = real > 620 && innerHeight > 640 ? 1.3 : 1, W = real / k, H = innerHeight < 720 ? 92 : 116;
+    box.innerHTML = '<svg role="img" aria-label="' + (known ? barsText(values, ratio, seen) + (limit ? " Dashed line at the limit, 0.5." : "") : "No bars yet.") + '" width="' + real + '" height="' + H * k + '" viewBox="0 0 ' + W + " " + H + '">' +
+      barsSvg(W, H, values, ratio, i, known ? seen : -1, "f / g for every n so far", limit ? .5 : null, ["limit", "0.5"]) + "</svg>";
+  };
+  S.drawers.push(bars);
+  const slider = makeSlider(S, values, 50, n => { i = values.indexOf(n); seen = Math.max(seen, i); st.set(n); bars(); }, (n, end) => {
+    if (!known || !end || asked) return;
+    asked = true;
+    S.rule("");
+    S.say(null, "The last bar is 0.505, and n can still get bigger.");
+    S.ask({task:"Which number does f / g get closer and closer to?",
+      opts:[{t:"0.505", why:"with a bigger n it gets a little smaller than that."}, {t:"0.5", ok:true}, {t:"0", why:"the bars still get lower, but less and less each time. They don't go down to 0."}],
+      right:"For huge n the + 100 hardly counts, so f / g gets as close to 0.5 as you like. This number is called the <b>limit</b> of f / g."}, () => { limit = true; bars(); S.finish(); });
+  });
+  const sl = S.scene.lastChild;            // bars and slider come when they are needed
+  box.hidden = sl.hidden = true;
+  slider.on(false);
+  bars(); st.set(50); st.run();
+  S.ask({task:"Look at the two lanes. About how long is lane f?",
+    opts:[{t:"Half as long as g", why:"lane f is the longer one here."}, {t:"As long as g", why:"compare the two flags. One is further away."}, {t:"1.5 times as long as g", ok:true}],
+    right:"f / g = 150 / 100 = 1.5. This one number tells you how the two lanes compare."}, () => {
+    known = true; st.text(); S.rule(""); box.hidden = sl.hidden = false; bars(); slider.on(true);
+    S.task("Slide n to the end. Each n leaves a bar.", "do");
+  });
+}
+
+/* ---- lane f measured with stick g ----
+   The longer one always fills the picture. After every change of n, copies of the stick are laid along lane f.
+   Below, every n that was visited leaves a bar: how many sticks fit in lane f. */
+const count = v => v >= 100 ? whole(v) : v >= 1 ? String(+v.toFixed(v < 10 ? 3 : 1)) : v.toLocaleString("en-US", {maximumSignificantDigits:3});
+/* one bar for every n so far. i: the n shown now, seen: the last n reached, ref: height of the dashed line (or null), names: its label */
+function barsSvg(W, H, values, ratio, i, seen, title, ref, names){
+  const top = Math.max(...ratio), L = 50, w = (W - L - 12) / values.length, B = H - 20, T = 36, y = v => B - v / top * (B - T);
+  let s = '<rect width="' + W + '" height="' + H + '" style="fill:#F4F8FB"/>' + txt(W / 2, 15, 13, title, {a:"middle", w:600});
+  values.forEach((n, j) => {
+    const x = L + (j + .5) * w, me = j === i;
+    if (j <= seen){
+      const yy = y(ratio[j]);
+      s += '<rect x="' + (x - w * .34) + '" y="' + (yy - 1) + '" width="' + w * .68 + '" height="' + (B - yy + 1) + '" style="fill:' + (me ? "var(--action)" : "#9DB2D3") + '"/>' + txt(x, yy - 5, 12, count(ratio[j]), {a:"middle", w:me ? 800 : 600});
+    }
+    if ((values.length - 1 - j) % 2 === 0) s += txt(x, H - 5, 12, whole(n), {a:"middle", w:me ? 800 : 600, c:"var(--muted)"});
+  });
+  s += '<path d="M' + L + " " + B + "H" + (W - 8) + '" style="stroke:var(--ink);stroke-width:1.5"/>' + txt(8, H - 5, 12, "n =", {w:600, c:"var(--muted)"});
+  if (ref === null) return s;
+  s += '<g class="ref"><path d="M' + L + " " + y(ref) + "H" + (W - 8) + '" style="stroke:#A06A00;stroke-width:1.5;stroke-dasharray:5 4"/>';
+  names.forEach((t, k) => { s += txt(8, Math.min(y(ref) + 4, B) + (k - (names.length - 1) / 2) * 13, 12, t, {w:700, c:"#7D5200"}); });
+  return s + "</g>";
+}
+const barsText = (values, ratio, seen) => "Bars. " + values.slice(0, seen + 1).map((n, j) => "n = " + whole(n) + ": " + count(ratio[j])).join(", ") + ".";
+function makeMeasure(S, p, values){
+  const P = PLACES[p.place], el = h("div", "meas"), X0 = 14, GLIDE = 320, LAY = 420;
+  S.scene.append(el);
+  const ratio = values.map(n => p.f(n) / p.g(n));
+  let i = 0, seen = 0, parts = null, max = 0, k = 1, frame = 0, t0 = 0;
+  const share = j => ({f:Math.min(1, ratio[j]), g:Math.min(1, 1 / ratio[j])});
+  let from = share(0), now = share(0), laid = 1;             // lengths as a share of the picture; laid: 0 to 1
+  const M = {};
+  M.draw = () => {
+    const real = S.width(), tight = innerHeight < 720;
+    k = real > 620 && innerHeight > 640 ? 1.3 : 1;
+    const W = real / k, HT = 38, LF = HT + 26, LG = LF + 32, H = LG + 54, TH = tight ? 92 : 116;
+    max = W - X0 - 14;
+    let s = '<svg class="lanes" role="img" width="' + real + '" height="' + H * k + '" viewBox="0 0 ' + W + " " + H + '"><defs>' + P.defs + "</defs>" + P.back(W, HT);
+    s += '<rect y="' + HT + '" width="' + W + '" height="' + (H - HT) + '" style="fill:' + P.ground[0] + '"/>';
+    s += '<rect x="' + (W - 200) / 2 + '" y="4" width="200" height="30" rx="7" style="fill:var(--board);stroke:var(--on);stroke-width:2"/>' + txt(W / 2, 26, 19, "", {a:"middle", c:"var(--gold)", k:"b"});
+    s += txt(X0, HT + 19, 14.5, "", {c:P.text, k:"tf"}) + txt(X0, LG + 43, 14.5, "", {c:P.text, k:"tg"});
+    s += '<rect class="lf" x="' + X0 + '" y="' + LF + '" height="24" style="fill:' + P.lane + ';stroke:#FFFFFF;stroke-width:1.5"/><g class="st"></g><path class="cut" style="stroke:' + P.text + ';stroke-width:2;stroke-dasharray:3 3"/>';
+    s += '</svg><svg class="trace" role="img" width="' + real + '" height="' + TH * k + '" viewBox="0 0 ' + W + " " + TH + '"></svg>';
+    el.innerHTML = s;
+    const q = c => el.querySelector(c);
+    parts = {W, LF, LG, TH, svg:q(".lanes"), b:q(".b"), tf:q(".tf"), tg:q(".tg"), lf:q(".lf"), st:q(".st"), cut:q(".cut"), trace:q(".trace")};
+    words(); paint();
+  };
+  function words(){
+    const n = values[i], r = ratio[i], c = count(r);
+    parts.b.textContent = "f / g = " + c;
+    parts.tf.innerHTML = '<tspan font-weight="800">f = ' + p.ft + '</tspan><tspan dx="9" font-weight="600">' + whole(p.f(n)) + " steps</tspan>";
+    parts.tg.innerHTML = '<tspan font-weight="800">g = ' + p.gt + '</tspan><tspan dx="9" font-weight="600">' + whole(p.g(n)) + " steps = 1 stick</tspan>";
+    parts.svg.setAttribute("aria-label", "n = " + whole(n) + ". Lane f is " + c + (r === 1 ? " stick" : " sticks") + " long.");
+    trace();
+  }
+  function trace(){
+    parts.trace.innerHTML = barsSvg(parts.W, parts.TH, values, ratio, i, seen, "Sticks that fit in lane f, for every n so far", 1, ["1 stick"]);
+    parts.trace.setAttribute("aria-label", barsText(values, ratio, seen));
+  }
+  function paint(){
+    const lf = now.f * max, lg = now.g * max, r = lf / lg, y = parts.LG, line = "stroke:var(--ink);stroke-width:" + (lg > 12 ? 1.2 : .5);
+    parts.lf.setAttribute("width", Math.max(1, lf).toFixed(2));
+    let s = '<rect x="' + X0 + '" y="' + y + '" width="' + lg.toFixed(2) + '" height="24" style="fill:' + (r < .999 ? "#FFF3C9" : "#FFD23F") + ";" + line + '"/>';
+    // copies of the stick: whole ones snap into place one by one, the last one ends where lane f ends
+    const reach = laid >= 1 ? lf : r > 12 ? laid * lf : Math.floor(laid * r) * lg;
+    for (let c = 0; c * lg < reach - .01; c++){
+      const a = X0 + c * lg, w = Math.min(lg, reach - c * lg), full = w > lg * .98;
+      if (w < .3) break;
+      s += '<rect x="' + a.toFixed(2) + '" y="' + y + '" width="' + w.toFixed(2) + '" height="24" style="fill:' + (c % 2 ? "#F2B200" : "#FFD23F") + ";" + line + '"/>';
+      if (full && lg >= 17) s += txt(a + lg / 2, y + 18, 13, c + 1, {a:"middle", w:800});
+    }
+    if (r < .999) for (let c = 1; c < 10; c++) s += '<path d="M' + (X0 + c * lg / 10).toFixed(2) + " " + y + "v" + (c === 5 ? 10 : 6) + '" style="stroke:var(--ink);stroke-width:1.2"/>';
+    parts.st.innerHTML = s;
+    parts.cut.setAttribute("d", laid >= 1 ? "M" + (X0 + lf).toFixed(2) + " " + (parts.LF + 24) + "V" + (y + 28) : "");
+  }
+  function tick(t){
+    const a = Math.min(1, (t - t0) / GLIDE), e = 1 - (1 - a) ** 3, to = share(i);
+    now = {f:from.f + (to.f - from.f) * e, g:from.g + (to.g - from.g) * e};
+    laid = a < 1 ? 0 : Math.min(1, (t - t0 - GLIDE) / LAY);
+    paint();
+    frame = laid < 1 ? requestAnimationFrame(tick) : 0;
+  }
+  const start = () => { from = now; t0 = performance.now(); laid = 0; if (!frame) frame = requestAnimationFrame(tick); };
+  M.set = n => {
+    const j = values.indexOf(n);
+    if (j === i) return;
+    i = j; seen = Math.max(seen, j);
+    words();
+    if (calm()){ now = share(i); laid = 1; paint(); } else start();
+  };
+  M.run = () => { if (!calm()) start(); };
+  S.drawers.push(M.draw);
+  M.draw();
+  return M;
+}
+
+/* ---- step 2: how many sticks fit in lane f? ---- */
+function measure(S, p){
+  const values = sizes(p.from, p.to), M = makeMeasure(S, p, values);
+  let asked = false;
+  makeSlider(S, values, p.from, n => M.set(n), (n, end) => {
+    if (!end || asked) return;
+    asked = true;
+    S.rule("");
+    S.ask({task:"The slider stops here, but n goes on. What happens to lane f?", right:p.right,
+      opts:[["o", "It shrinks to 0"], ["w", "It grows forever"], ["t", "It settles at a number"]].map(([id, t]) => ({t, ok:id === p.ans, why:p.why[id]}))},
+      () => { makeEnds(S, p.known.concat(p.ans), p.ans); S.finish(); });
+  });
+  M.run();
+  S.task(p.todo, "do");
+}
+
+/* ---- step 3.1: a slider can fool you ---- */
+function trust(S){
+  const L2 = {name:"(log n)²", color:"#FFD23F", f:n => log2(n) ** 2}, R = {name:"√n", color:"#8FDCFF", f:n => Math.sqrt(n)};
+  const values = sizes(10, 1e5), st = makeStadium(S, [L2, R], n => ["JOB SIZE", "n = " + whole(n)], "night");
+  let asked = false;
+  const slider = makeSlider(S, values, 10, n => st.set(n), (n, end) => {
+    if (!end || asked) return;
+    asked = true;
+    S.rule("");
+    S.ask({task:"√n won every race on this slider. Does it win for every bigger n too?",
+      opts:[{t:"Yes, surely", why:"we only looked up to 50,000. What comes after that?"}, {t:"We can't know yet", ok:true}, {t:"No, it will lose soon", why:"maybe, but how could you know? The slider just stops."}],
+      right:"Look: at n = 100,000, just after the slider's end, (log n)² wins. A slider always stops somewhere, so it is <b>not a proof</b>."}, () => {
+      slider.extend(values.length - 1);    // the slider gets one more place, and n goes there
+      S.finish();
+    });
+  }, values.length - 2);
+  st.set(10); st.run();
+  S.task("Slide n to the end. Who wins?", "do");
+}
+
+/* ---- step 3.2: two speedometers ---- */
+function speeds(S){
+  const el = h("div"), slow = n => 1 / (n * Math.LN2), fast = n => 1 / (2 * Math.sqrt(n));
+  S.scene.append(el);
+  let n = 100, asked = false, parts = null;
+  const num = v => v.toLocaleString("en-US", {maximumSignificantDigits:2});   // speed, with √n counted as 1
+  function draw(){
+    const real = S.width(), k = real > 620 ? 1.25 : 1, W = real / k, H = 218, r = Math.min(66, W / 4 - 18), y = 128;
+    let s = '<svg role="img" width="' + real + '" height="' + H * k + '" viewBox="0 0 ' + W + " " + H + '"><rect width="' + W + '" height="' + H + '" style="fill:#2B2750"/>';
+    s += '<rect x="' + (W - 250) / 2 + '" y="10" width="250" height="32" rx="7" style="fill:var(--board);stroke:var(--on);stroke-width:2"/>' + txt(W / 2, 32, 17, "", {a:"middle", c:"var(--gold)", k:"cap"});
+    [["log n", "#A6E3A1"], ["√n", "#8FDCFF"]].forEach(([name, c], i) => {
+      const x = W * (i ? .74 : .26);
+      s += '<path d="M' + (x - r) + " " + y + "A" + r + " " + r + " 0 0 1 " + (x + r) + " " + y + '" style="fill:none;stroke:#FFFFFF;stroke-width:11"/><path d="M' + (x - r) + " " + y + "A" + r + " " + r + " 0 0 1 " + (x + r) + " " + y + '" style="fill:none;stroke:' + c + ';stroke-width:7"/>';
+      s += '<g class="needle" style="transform-origin:' + x + "px " + y + 'px"><path d="M' + x + " " + y + "H" + (x - r + 14) + '" style="stroke:var(--gold);stroke-width:5;stroke-linecap:round"/></g><circle cx="' + x + '" cy="' + y + '" r="8" style="fill:var(--gold);stroke:var(--ink);stroke-width:2"/>';
+      const a1 = Math.PI * .2; s += '<path d="M' + (x + Math.cos(a1) * (r - 6)) + " " + (y - Math.sin(a1) * (r - 6)) + "L" + (x + Math.cos(a1) * (r + 7)) + " " + (y - Math.sin(a1) * (r + 7)) + '" style="stroke:#FFFFFF;stroke-width:3"/>' + txt(x + Math.cos(a1) * (r + 14), y - Math.sin(a1) * (r + 14) + 4, 13, "1", {a:"middle", c:"#FFFFFF", w:600});
+      s += txt(x - r - 2, y + 18, 13, "0", {a:"middle", c:"#FFFFFF", w:600}) + txt(x, y + 32, 18, name, {a:"middle", c:"#FFFFFF", w:800}) + txt(x, y + 53, 14, "speed", {a:"middle", c:"#D8D5F2", w:600}) + txt(x, y + 73, 16, "", {a:"middle", c:"var(--gold)", k:"num"});
+    });
+    el.innerHTML = s + "</svg>";
+    parts = {svg:el.firstChild, cap:el.querySelector(".cap"), needle:[...el.querySelectorAll(".needle")], num:[...el.querySelectorAll(".num")]};
+    update();
+  }
+  function update(){                       // both dials have the same scale from 0 to 1.25
+    const v = [slow(n), fast(n)], top = v[1] * 1.25, times = v[1] / v[0], t = times < 10 ? times.toFixed(1) : whole(times);
+    v.forEach((x, i) => { parts.needle[i].style.transform = "rotate(" + x / top * 180 + "deg)"; parts.num[i].textContent = num(x / v[1]); });
+    parts.cap.textContent = "√n is " + t + " times as fast";
+    parts.svg.setAttribute("aria-label", "Two dials at n = " + whole(n) + ". Speed of log n: " + num(v[0] / v[1]) + ". Speed of √n: 1. √n is " + t + " times as fast.");
+  }
+  S.drawers.push(draw); draw();
+  makeSlider(S, sizes(100, 1e6), 100, v => { n = v; update(); }, (v, end) => {
+    if (!end || asked) return;
+    asked = true;
+    S.ask({task:"n gets huge. What happens between the two speeds?",
+      opts:[{t:"√n gets further ahead", ok:true}, {t:"log n catches up", why:"look at the needle of log n. It went down to almost 0."}, {t:"They become equal", why:"at the start √n was 3.5 times as fast. What does the sign say now?"}],
+      right:"√n was 3.5 times as fast at the start and is 347 times as fast now. So lane √n runs away from lane log n."}, () => S.finish());
+  });
+  S.task("Slide n to the end. Watch the two needles.", "do");
+}
+
+/* ---- step 3.3 and 3.4: one fraction on the blackboard ---- */
+function makeBoard(S){
+  const el = h("div", "coach"), trail = h("div", "trail"), big = h("div", "big"), why = h("p", "why");
+  el.append(trail, big, why);
+  S.scene.append(el);
+  let now = null;
+  return {put(t, note){
+    if (now) trail.insertAdjacentHTML("beforeend", now + "<span>→</span>");
+    now = t; big.innerHTML = t; why.innerHTML = note || "";
+    big.classList.remove("pop"); void big.offsetWidth; big.classList.add("pop");
+  }};
+}
+const SPEEDS = frac(frac("1", "n·ln 2"), frac("1", "2·√n"));
+function rule(S){
+  const b = makeBoard(S);
+  b.put(frac("n·log n", "n·√n"), "Where does this quotient go when n gets huge?");
+  S.ask({task:"There is an n at the top and at the bottom. Cancel it. What is left?",
+    opts:[{t:frac("n", "√n"), why:"cancel the n and keep the log."}, {t:frac("log n", "√n"), ok:true}, {t:frac("√n", "log n"), why:"the top stays at the top. Yours is upside down."}],
+    right:"Only log n and √n are left. You know their speeds."}, () => {
+    b.put(frac("log n", "√n"), "Still not easy to see where it goes.");
+    S.ask({task:"n gets huge. What do log n and √n do?",
+      opts:[{t:"Only √n grows forever", why:"log n is slow, but it never stops: about 20 at a million, about 30 at a billion."}, {t:"Both go to 0", why:"a bigger n makes both lanes longer, never shorter."}, {t:"Both grow forever", ok:true}],
+      right:"Both grow forever, so we may divide their speeds instead. This is <b>L'Hôpital's rule</b>: if the new fraction has a limit, the old one has the same limit."}, () => {
+      b.put(SPEEDS, "Top: speed of log n. Bottom: speed of √n.<br>The maths word for speed is <b>derivative</b>.<br>Our log has base 2. That is where ln 2, about 0.7, comes from.");
+      S.finish();
+    });
+  });
+}
+function result(S){
+  const b = makeBoard(S);
+  b.put(SPEEDS, "A fraction inside a fraction. Two small moves make it short.");
+  S.ask({task:"Move 1: dividing by a fraction means multiplying by its flip. What do we get?",
+    opts:[{t:frac("n·ln 2", "2·√n"), why:"you flipped the top one. Only the bottom one gets flipped."}, {t:frac("2·√n", "n·ln 2"), ok:true}, {t:frac("2·√n", "ln 2"), why:"the flip is right, but the n of the top fraction is still at the bottom."}],
+    right:"The bottom fraction is flipped, so 2·√n goes to the top."}, () => {
+  b.put(frac("2·√n", "n·ln 2"), "Remember: n = √n · √n.");
+  S.ask({task:"Move 2: cancel one √n. What is left?",
+    opts:[{t:frac("2", "ln 2 · √n"), ok:true}, {t:frac("2", "ln 2"), why:"n is √n · √n. You cancel only one of the two."}, {t:frac("2·√n", "ln 2"), why:"the √n that is left was at the bottom, so it stays there."}],
+    right:"One √n is gone from the top and one from the bottom."}, () => {
+  b.put(frac("2", "ln 2 · √n"), "ln 2 is just a number, about 0.7.");
+  S.ask({task:"n gets huge. Where does the yellow fraction go?",
+    opts:[{t:"To 2", why:"2 is only the top. Look at the bottom: √n keeps growing."}, {t:"It grows forever", why:"only the bottom grows. That makes a fraction smaller."}, {t:"To 0", ok:true}],
+    right:"2 divided by something endlessly big goes to 0. So the limit of the first quotient is 0 too."}, () => {
+    b.put("<b>limit = 0</b>", "This is true for n·log n divided by n·√n.");
+    S.ask({task:"The limit is 0. So n·log n = …", opts:doors("o", {w:"for ω, the quotient has to grow forever.", t:"for Θ, the limit has to be above 0."}, true, "n·√n"),
+      right:"n·log n = o(n·√n). We never used a slider, so nobody can say “but what about a bigger n?”. <b>That is a proof.</b>"}, () => S.finish());
+  });
+  });
+  });
+}
+
+/* ---- step 4: choose a door, then the lanes show why ---- */
+function decide(S, p){
+  const values = sizes(p.from, p.to), M = makeMeasure(S, p, values), note = h("p", "under");
+  S.scene.append(note);
+  const tell = n => { note.innerHTML = "Job size <b>n = " + whole(n) + "</b>"; };
+  tell(p.from); M.run();
+  S.ask({task:"n gets huge. Which one is true?", opts:doors(p.ans, p.why), right:p.right}, () => {
+    if (calm()){ M.set(p.to); tell(p.to); return S.finish(); }
+    S.task("Watch lane f while n gets huge.", "do");
+    let i = 0;
+    const next = () => {
+      if (!S.el.isConnected) return;
+      i++; M.set(values[i]); tell(values[i]);
+      if (i < values.length - 1) setTimeout(next, 800); else setTimeout(() => S.finish(), 900);
+    };
+    setTimeout(next, 500);
+  });
+}
+function theEnd(S){
+  S.strip.style.minHeight = "0";
+  const E = makeEnds(S, ["o", "t", "w"]);
+  E.el.style.paddingTop = "10px";
+  recap(S, ["f / g tells me how many sticks of length g fit in lane f.", "It shrinks to 0: o. It grows forever: ω. It settles above 0: Θ.", "A slider stops somewhere. A limit covers every huge n.", "If top and bottom both grow forever, I compare their speeds."]);
+  S.finish();
+}
+
+const TRACK = "#8C3A1C", POOL = "#0B5F80", NIGHT = "#2C2A66", CHALK = "#2A5445", DUSK = "#7A3B57";
+const SCREENS = [
+  {step:"1 of 4", title:"One number for the race", bar:TRACK, steady:true, build:oneNumber,
+   rule:"Big step counts are hard to compare. One number is easier: the <b>quotient</b> f / g. It tells how long lane f is, compared with g."},
+  {step:"2 of 4", place:"Three endings, 1 of 3", title:"g is the measuring stick", bar:TRACK, steady:true,
+   rule:"Lane g is now a yellow <b>stick</b>. We lay it along lane f and count. The picture zooms, so the longer one always fits.",
+   build:S => measure(S, {ft:"100·n", gt:"n²", f:n => 100 * n, g:n => n * n, from:50, to:1e4, place:"track", ans:"o", known:[],
+     todo:"Slide n to the end. How much of the stick does lane f cover?",
+     right:"Lane f shrinks to 0. We write <b>f = o(g)</b>, say “little o”. The o looks like a 0. It means: g grows faster.",
+     why:{w:"look at the bars. They started at 2 sticks. Where are they now?", t:"the bars get lower with every bigger n. They never level off above 0."}})},
+  {step:"2 of 4", place:"Three endings, 2 of 3", title:"The other way round", bar:POOL, steady:true,
+   rule:"The same two functions, but now <b>100·n is the stick</b> and we measure n².",
+   build:S => measure(S, {ft:"n²", gt:"100·n", f:n => n * n, g:n => 100 * n, from:50, to:2000, place:"pool", ans:"w", known:["o"],
+     todo:"Slide n to the end. How many sticks fit in lane f?",
+     right:"More and more sticks fit, forever. We write <b>f = ω(g)</b>, say “little omega”. It means: f grows faster.",
+     why:{o:"at the start only half a stick fitted. Do fewer fit now?", t:"make n ten times bigger, and ten times as many sticks fit. It never settles."}})},
+  {step:"2 of 4", place:"Three endings, 3 of 3", title:"A new pair", bar:NIGHT, steady:true,
+   rule:"Both functions have an n² now. f has a bit more: <b>3 times n², plus 5·n</b>.",
+   build:S => measure(S, {ft:"3·n² + 5·n", gt:"n²", f:n => 3 * n * n + 5 * n, g:n => n * n, from:5, to:1000, place:"night", ans:"t", known:["o", "w"],
+     todo:"Slide n to the end. How many sticks fit in lane f?",
+     right:"It settles at 3 sticks. We write <b>f = Θ(g)</b>, say “theta”. It means: both grow equally fast.",
+     why:{o:"the bars got a bit lower, but they stopped near 3 sticks.", w:"look at the bars. For big n they don't get higher."}})},
+  {step:"3 of 4", place:"The proof, 1 of 4", title:"Can we trust a slider?", bar:NIGHT, steady:true, build:trust,
+   rule:"A normal race again: the shorter lane wins. This slider stops at <b>n = 50,000</b>."},
+  {step:"3 of 4", place:"The proof, 2 of 4", title:"Compare the speeds", bar:"#4A3F8F", steady:true, build:speeds,
+   rule:"New idea: <b>speed</b> = how much longer a lane gets when n grows by 1. Both lanes grow slower and slower, so we only compare: √n always counts as <b>1</b>."},
+  {step:"3 of 4", place:"The proof, 3 of 4", title:"From lanes to speeds", bar:CHALK, build:rule,
+   rule:"Now the real proof: does n·√n really grow faster than n·log n?"},
+  {step:"3 of 4", place:"The proof, 4 of 4", title:"The limit", bar:CHALK, build:result,
+   rule:"If this fraction of speeds has a limit, our first quotient has the same limit."},
+  {step:"4 of 4", place:"Now you decide, 1 of 2", title:"n·√n measured with n", bar:DUSK, steady:true,
+   build:S => decide(S, {ft:"n·√n", gt:"n", f:n => n * Math.sqrt(n), g:n => n, from:5, to:1000, place:"dusk", ans:"w",
+     right:"Cancel the n and √n is left. √n grows forever, so more and more sticks fit.", why:{o:"cancel the n. Does the rest get smaller when n grows?", t:"cancel the n. Does the rest stay the same when n grows?"}})},
+  {step:"4 of 4", place:"Now you decide, 2 of 2", title:"n² + 100·n measured with n²", bar:DUSK, steady:true,
+   build:S => decide(S, {ft:"n² + 100·n", gt:"n²", f:n => n * n + 100 * n, g:n => n * n, from:10, to:5000, place:"dusk", ans:"t",
+     right:"n² / n² is 1, and 100·n / n² is 100 / n, which goes to 0. So lane f settles at 1 stick.", why:{o:"f is always a bit more than n². Can it ever be shorter than the stick?", w:"divide both parts by n². What happens to 100 / n when n gets huge?"}})},
+  {step:"4 of 4", place:"The end", title:"What you can say now", bar:DUSK, last:"All done! You know how to prove who grows faster.", build:theEnd}
+];
+start();
+</script>
+</body>
+</html>
