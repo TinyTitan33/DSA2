@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Measure and predict</title>
+<meta name="claude:search" content="Interactive lesson about the doubling test for running times. In five short steps set in a bakery, a student doubles the input, reads the ratio of the times, recognises n, n log n, n squared or n cubed, and predicts the time for a much larger input. Also: empirical analysis, growth rate, algorithm timing.">
+<style>
+:root{
+  color-scheme:light;
+  --ink:#17263C; --muted:#4C5B70; --bg:#E6EFE4; --panel:#FFFFFF; --line:#C9D4DE;
+  --action:#1D4482; --on:#FFFFFF;
+  --sky:#CFE8F5; --stand:#8B9BB0; --grass:#5DB071; --grass2:#53A567; --clay:#C9603A; --chalk:#FFFFFF;
+  --r1:#FFD23F; --r2:#8FDCFF; --gold:#FFD23F; --board:#17263C;
+  --good:#1F7340; --bad:#A33A12; --how:#5B3E96;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+p,h1,ul{margin:0}
+button,input{font:inherit;color:inherit;margin:0}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #E08A00;outline-offset:2px}
+.strip:focus{outline:none}
+svg text{font-family:inherit}
+svg{display:block}
+
+#app{max-width:860px;margin:0 auto;background:var(--panel);min-height:100vh;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--bar,var(--ink));color:var(--on);transition:background .35s}
+.bar>div{flex:1;min-width:0}
+.bar small{display:block;font-size:13px;color:#E4ECF6}
+.bar h1{font-size:18px;line-height:1.2}
+.restart{flex:none;min-height:44px;padding:4px 12px;border:1px solid rgba(255,255,255,.6);border-radius:8px;background:transparent;color:var(--on);font-size:14px}
+#screens{flex:1}
+
+.strip{padding:12px 14px;min-height:150px}
+.strip>*+*{margin-top:8px}
+.fb{border-radius:0}
+.tag{display:inline-block;color:var(--on);font-weight:700;font-size:14px;border-radius:6px;padding:1px 8px;margin-right:6px}
+.tag.good{background:var(--good)} .tag.bad{background:var(--bad)} .tag.how{background:var(--how)}
+.rule{color:#33435A}
+/* the card holds the one thing to do now. Its colour tells what kind of thing it is */
+.card{border-radius:12px;padding:10px 12px;border-left:7px solid;box-shadow:0 1px 4px rgba(23,38,60,.18)}
+.card.q{background:#FFE9A6;border-color:#E39A00}
+.card.do{background:#DCE9FF;border-color:#3D74D6}
+.card.done{background:#D6F0DC;border-color:var(--good)}
+.cardtop{display:flex;align-items:center;gap:10px}
+.icon{flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--on);font-size:21px;font-weight:800;line-height:1}
+.q .icon{background:#A85D00} .do .icon{background:#2B5DB8} .done .icon{background:var(--good)}
+.task{font-size:19px;line-height:1.25;font-weight:750}
+.card .answers{margin-top:10px}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #fff;margin-right:6px;vertical-align:-2px}
+.answers button{white-space:normal}
+.dot+span,.fn{white-space:nowrap}
+@media (max-width:350px){.dot{width:11px;height:11px;margin-right:4px;vertical-align:-1px}}
+@keyframes pop{0%{opacity:0;transform:translateY(10px) scale(.98)}60%{opacity:1;transform:translateY(-2px) scale(1.01)}100%{transform:none}}
+.card.pop{animation:pop .38s ease-out}
+@keyframes enter{from{opacity:0}to{opacity:1}}
+.scene{animation:enter .35s ease-out}
+.answers{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.answers.one{grid-template-columns:minmax(0,1fr)}
+.answers button{min-height:48px;padding:6px 6px;border:0;border-radius:10px;background:var(--action);color:var(--on);font-weight:600;line-height:1.2}
+.chip{display:inline-block;background:#E3EAF4;border-radius:6px;padding:0 7px;font-weight:700;white-space:nowrap}
+.nw{white-space:nowrap}
+
+.slider{padding:10px 14px 12px}
+.slider p{text-align:center}
+.srow{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:10px;align-items:center}
+.srow button{height:44px;border:2px solid var(--action);border-radius:10px;background:var(--panel);color:var(--action);font-size:24px;font-weight:700;line-height:1;padding:0}
+.srow input{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;cursor:pointer;touch-action:pan-y}
+.srow input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--line)}
+.srow input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:var(--action);border:3px solid var(--on);box-shadow:0 0 0 2px var(--action)}
+.srow input::-moz-range-track{height:8px;border-radius:4px;background:var(--line)}
+.srow input::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--action);border:3px solid var(--on);box-shadow:0 0 0 2px var(--action)}
+.slider.off{opacity:.4}
+.slider.off *{cursor:default}
+
+.nav{position:sticky;bottom:0;z-index:5;display:flex;justify-content:space-between;gap:10px;padding:8px 12px;background:var(--panel);border-top:1px solid var(--line)}
+.nav button{min-height:46px;min-width:110px;border-radius:10px;font-weight:700;border:2px solid var(--line);background:var(--panel);color:var(--ink)}
+.nav button:disabled{color:#5F6E82;background:#EEF1F5;border-color:#EEF1F5;cursor:default}
+.nav .next.ready{background:var(--action);border-color:var(--action);color:var(--on)}
+
+.recap{list-style:none;padding:14px;display:grid;gap:10px}
+.recap li{border-left:5px solid var(--gold);padding-left:12px;font-size:17px}
+.under{padding:12px 14px}
+
+@keyframes cheer{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.cheer .row{animation:cheer .35s ease-in-out 4}
+.cheer .row:nth-child(even){animation-delay:.12s}
+@media (prefers-reduced-motion:reduce){.cheer .row,.card.pop,.scene{animation:none}.bar{transition:none}}
+
+/* short, wide windows (a phone on its side): text left, picture right */
+#app.low .screen{display:grid;grid-template-columns:minmax(0,44fr) minmax(0,56fr);align-items:start}
+#app.low{max-width:1000px}
+#app.low .strip{position:sticky;top:0;padding:8px 10px;min-height:0;font-size:15px}
+#app.low .task{font-size:16.5px}
+#app.low .card{padding:7px 9px}
+#app.low .icon{width:28px;height:28px;font-size:17px}
+#app.low .card .answers{margin-top:7px}
+#app.low .strip>*+*{margin-top:6px}
+#app.low .bar{padding:3px 10px}
+#app.low .nav{padding:4px 10px}
+#app.low .nav button,#app.low .restart{min-height:44px}
+#app.low .slider{padding:4px 10px}
+#app.low .answers button{min-height:44px}
+@media (max-width:350px){.answers button{font-size:15px}.strip{padding:10px}}
+@media (max-width:359px){.restart span{display:none}.bar{padding:6px 10px}.bar small{font-size:12px;white-space:nowrap}.bar h1{font-size:16.5px}}
+#app.low .stad+.slider p{display:none}
+#app.low .sb{padding:4px 12px}
+
+
+/* ---------- bakery colours and parts (override the shared frame above) ---------- */
+:root{
+  --ink:#3B2012; --muted:#6F5341; --bg:#E9CFA6; --panel:#FFF9EE; --line:#E0C8A4; --action:#8A3A1C; --gold:#F6BE5A;
+  --good:#3F6B1A; --bad:#A32A2A; --how:#2F5F73;
+  --wall:#FCE7C6; --shelf:#8A5A35; --crust:#D9974A; --crustDark:#8F5521; --oven:#A84E31; --paper:#FFFFFF; --steel:#C3C8CD; --berry:#9E2B4B; --cream:#FFF9EE;
+}
+.bar small{color:#FBE9D0}
+.rule{color:#4A3020}
+.card.do{background:#DFEBEF;border-color:#2F5F73}
+.do .icon{background:#2F5F73}
+.card.watch{background:#2F5F73;border-color:var(--gold);color:#FFFFFF}
+.watch .icon{background:#FFFFFF;width:40px;height:40px}
+.watch .task{font-size:21px}
+#app.low .watch .task{font-size:18px}
+/* the watch card fills the space of the question before it, so there is no hole above the picture */
+.watching .strip{display:flex;flex-direction:column}
+.watching .card{flex:1;display:flex;flex-direction:column;justify-content:center}
+.watching .scene>div:first-child{outline:5px solid #2F5F73;outline-offset:-5px}
+.nav button:disabled{color:#75604F;background:#F3E7D3;border-color:#F3E7D3}
+@keyframes fresh{from{opacity:0}to{opacity:1}}
+.fresh{animation:fresh .7s ease-out}
+@keyframes turn{from{transform:rotate(-360deg)}to{transform:none}}
+.turn{animation:turn 1.5s ease-in-out;transform-origin:0 0}
+.scene svg text{font-variant-numeric:tabular-nums}
+@keyframes flash{0%,100%{background:var(--action);border-color:var(--action);box-shadow:0 0 0 0 rgba(246,190,90,0)}50%{background:#B4512B;border-color:var(--gold);box-shadow:0 0 0 5px rgba(246,190,90,.6)}}
+.nav .next.ready{animation:flash 1.5s ease-in-out infinite}
+.blank{display:inline-block;min-width:44px;text-align:center;border:2px dashed var(--muted);border-radius:6px;padding:0 8px;font-weight:700}
+.blank.now{background:var(--gold);border:2px solid var(--ink)}
+.blank.full{border:2px solid var(--good);background:#E7F0D9}
+.recap li{line-height:1.6}
+#app.low .recap{padding:8px 12px;gap:6px}
+#app.low .recap li{font-size:15px}
+@media (prefers-reduced-motion:reduce){.fresh,.turn,.nav .next.ready{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="bar"><div><small id="where"></small><h1 id="title"></h1></div><button class="restart" id="restart" type="button">Restart<span> step</span></button></header>
+  <main id="screens"></main>
+  <nav class="nav" aria-label="Steps"><button id="back" type="button">Back</button><button id="next" class="next" type="button">Next</button></nav>
+</div>
+<script>
+"use strict";
+/* ===== SHARED FRAME: the same as in 02a (screens, questions, Back/Next) ===== */
+const $ = id => document.getElementById(id);
+const app = $("app"), host = $("screens"), backBtn = $("back"), nextBtn = $("next");
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const whole = v => Math.round(v).toLocaleString("en-US");
+function h(tag, cls, html){
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (html !== undefined) el.innerHTML = html;
+  return el;
+}
+/* ---- one screen: text strip and picture ---- */
+const TAGS = {good:"Right!", bad:"Not quite:", how:"Here's how:"};
+// numbers stay together with their unit or sign
+const glue = t => t.replace(/(\d) (s|hours?|minutes|times)\b/g, "$1\u00a0$2").replace(/(\d) ([×÷]) (?=\d)/g, "$1\u00a0$2\u00a0").replace(/n · log n/g, "n\u00a0·\u00a0log\u00a0n");
+function makeScreen(def){
+  const S = {el:h("div", "screen"), strip:h("div", "strip"), scene:h("div", "scene"), done:false, drawers:[]};
+  const rule = h("p", "rule", glue(def.rule || "")), fb = h("p", "fb"), task = h("p", "task"), answers = h("div", "answers");
+  const card = h("div", "card q"), top = h("div", "cardtop"), icon = h("span", "icon");
+  icon.setAttribute("aria-hidden", "true");
+  top.append(icon, task); card.append(top, answers);
+  rule.hidden = !def.rule; fb.hidden = true;
+  S.strip.tabIndex = -1;
+  S.strip.setAttribute("aria-live", "polite");
+  S.strip.append(rule, fb, card);
+  S.el.append(S.strip, S.scene);
+  // The text area may grow but never shrinks while a picture is in use, so nothing jumps under the finger
+  let high = 0, queued = false;
+  S.unlock = () => { high = 0; S.strip.style.minHeight = ""; };
+  S.hold = () => {
+    if (!def.steady || queued) return;
+    queued = true;
+    queueMicrotask(() => { queued = false; if (!S.el.isConnected || S.el.hidden || app.classList.contains("low")) return; high = Math.max(high, S.strip.offsetHeight); S.strip.style.minHeight = high + "px"; });
+  };
+  S.rule = t => { rule.innerHTML = glue(t); rule.hidden = !t; };
+  S.say = (kind, t) => { fb.hidden = !t; fb.innerHTML = (kind ? '<span class="tag ' + kind + '">' + TAGS[kind] + "</span>" : "") + glue(t || ""); S.hold(); };
+  // kind: q = a question, do = one action, watch = just look, done = finished
+  S.task = (t, kind) => {
+    kind = kind || "q";
+    task.innerHTML = glue(t);
+    icon.innerHTML = {q:"?", do:"↓", watch:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2F5F73" stroke-width="2.2"><path d="M2 12q10 -14 20 0q-10 14 -20 0Z"/><circle cx="12" cy="12" r="3.4" fill="#2F5F73"/></svg>', done:"✓"}[kind];
+    card.className = "card " + kind; void card.offsetWidth; card.classList.add("pop");
+    S.el.classList.toggle("watching", kind === "watch");
+    const how = calm() ? "auto" : "smooth";
+    if (kind === "watch") requestAnimationFrame(() => {       // move the picture into view, keep the card visible
+      if (S.el.hidden || !S.el.isConnected || app.classList.contains("low")) return;
+      const over = S.scene.firstElementChild.getBoundingClientRect().bottom - (innerHeight - backBtn.parentNode.offsetHeight), room = card.getBoundingClientRect().top - 8;
+      if (over > 0 && room > 0){ S.moved = true; scrollBy({top:Math.min(over, room), behavior:how}); }
+    });
+    else if (S.moved){ S.moved = false; if (!S.el.hidden) scrollTo({top:0, behavior:how}); }
+    S.hold();
+  };
+  S.answers = (list, one) => {
+    const had = answers.contains(document.activeElement);
+    answers.textContent = "";
+    answers.className = "answers" + (one ? " one" : "");
+    answers.hidden = !list.length;
+    list.forEach(o => { const b = h("button", "", o.t); b.type = "button"; b.onclick = o.on; answers.append(b); });
+    if (had) S.strip.focus({preventScroll:true});
+    S.hold();
+  };
+  // first wrong answer: a hint that fits this answer. Second wrong answer: the solution.
+  S.ask = (q, then) => {
+    let wrong = 0;
+    S.task(q.task);
+    S.answers(q.opts.map(o => ({t:o.t, on(){
+      if (o.ok){ S.answers([]); S.say("good", q.right); then(true); }
+      else if (++wrong === 1) S.say("bad", o.why);
+      else { S.answers([]); S.say("how", q.how || q.right); then(false); }
+    }})), q.one);
+  };
+  S.finish = () => {
+    S.unlock();                                // no empty space above the finished picture
+    S.done = true;
+    S.answers([]);
+    S.task(def.last ? def.last : "Let’s move forward!", "done");
+    S.el.classList.remove("cheer"); void S.el.offsetWidth; S.el.classList.add("cheer");
+    refreshNav();
+  };
+  S.draw = () => S.drawers.forEach(d => d());
+  S.width = () => S.scene.clientWidth || 320;
+  S.answers([]);
+  return S;
+}
+
+let at = 0;
+const made = [];
+function refreshNav(){
+  const S = made[at], last = at === SCREENS.length - 1;
+  backBtn.disabled = at === 0;
+  nextBtn.hidden = last;
+  nextBtn.disabled = !S || !S.done;
+  nextBtn.classList.toggle("ready", !!S && S.done);
+}
+function show(i, fresh){
+  at = i;
+  const def = SCREENS[i];
+  $("where").textContent = "Step " + def.step + " · " + (def.place || PAGE);
+  app.style.setProperty("--bar", def.bar || "var(--ink)");
+  $("title").textContent = def.title;
+  if (fresh && made[i]){ made[i].el.remove(); made[i] = null; }
+  made.forEach((s, k) => { if (s) s.el.hidden = k !== i; });
+  if (!made[i]){
+    const S = made[i] = makeScreen(def);
+    host.append(S.el);
+    def.build(S);
+  }
+  made[i].draw();
+  refreshNav();
+}
+function go(i, fresh){ show(i, fresh); scrollTo(0, 0); made[i].strip.focus({preventScroll:true}); }
+backBtn.onclick = () => at > 0 && go(at - 1);
+nextBtn.onclick = () => made[at].done && go(at + 1);
+$("restart").onclick = () => go(at, true);
+
+let lastW = 0;
+function relayout(){
+  const w = (host.clientWidth || 320) + (innerHeight < 600 ? .5 : 0), low = innerHeight < 480 && innerWidth > innerHeight && innerWidth >= 540;
+  const changed = low !== app.classList.contains("low");
+  app.classList.toggle("low", low);
+  if (w === lastW && !changed) return;
+  lastW = w;
+  made.forEach(s => s && s.unlock());
+  if (made[at]){ made[at].draw(); made[at].hold(); }
+}
+let frame = 0;
+const soon = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(relayout); };
+if ("ResizeObserver" in window) new ResizeObserver(soon).observe(host);
+addEventListener("resize", soon);
+function start(){ relayout(); show(0); }
+
+/* ==================================================================
+   DATA: example times in seconds, sizes and times as they are shown
+   ================================================================== */
+const PAGE = "Edgeport, the bakery";
+const PLANNER = {name:"Order planner", sizes:[50, 100, 200, 400], times:[.6, 2.3, 9.1, 36]};    // grows like n²
+const PACKER = {name:"Box packer", sizes:[100, 200, 400], times:[.6, 5, 40]};                   // n³
+const LABELS = {name:"Machine A", sizes:[50, 100, 200, 400], times:[5, 10.3, 19.8, 40.1]};      // n
+const SORTER = {name:"Machine B", sizes:[50, 100, 200, 400], times:[5, 11.8, 27.1, 61.2]};      // n · log n
+const VAN = {name:"Van planner", sizes:[200, 400], times:[6, 24], order:1200};                  // n²
+const ratios = list => list.slice(1).map((t, i) => t / list[i]);
+const one = x => x.toLocaleString("en-US", {minimumFractionDigits:1, maximumFractionDigits:1});
+const ratioText = m => ratios(m.times).map(one).join(", ");
+const spoken = (m, unit) => m.name + ". " + m.sizes.map((n, i) => whole(n) + " " + unit + ": " + one(m.times[i]) + " seconds").join(", ");
+const FESTIVAL = 4000;
+let festivalGuess = "";                    // asked in step 1, answered in step 4
+
+/* ==================================================================
+   HELPERS
+   ================================================================== */
+// stops for good when the step was restarted meanwhile
+const pause = (S, ms) => new Promise(ok => setTimeout(() => { if (S.el.isConnected) ok(); }, calm() ? 0 : ms));
+const ask = (S, q) => new Promise(ok => S.ask(q, ok));
+const guess = (S, task, options) => new Promise(ok => { S.task(task); S.answers(options.map(t => ({t, on(){ S.answers([]); ok(t); }}))); });
+// one action: the student does the first one, the widget shows the rest
+const act = (S, task, label) => new Promise(ok => { S.task(task, "do"); S.answers([{t:label, on(){ S.answers([]); ok(); }}], true); });
+// time to look down at the picture before it moves
+const watch = (S, text) => { S.task("Watch: " + text, "watch"); return pause(S, 1500); };
+const lower = t => t[0].toLowerCase() + t.slice(1);
+
+/* ---- drawing ---- */
+const tight = () => innerHeight < 700;
+const txt = (x, y, size, t, o) => { o = o || {}; return '<text x="' + x + '" y="' + y + '" font-size="' + size + '" text-anchor="' + (o.a || "middle") + '" font-weight="' + (o.w || 700) + '" style="fill:' + (o.c || "var(--ink)") + '">' + t + "</text>"; };
+const box = (x, y, w, hh, r, fill, more) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + hh + '" rx="' + r + '" style="fill:' + fill + ";" + (more === undefined ? "stroke:var(--ink);stroke-width:1.5" : more) + '"/>';
+const pill = (cx, y, w, t, fill, color) => box(cx - w / 2, y, w, 23, 11.5, fill) + txt(cx, y + 16, 13.5, t, {c:color});
+const fresh = (on, s) => on ? '<g class="fresh">' + s + "</g>" : s;
+
+function bread(x, y){                       // a loaf standing on a shelf, bottom left corner at x, y
+  return '<path d="M' + x + " " + y + 'v-11q0 -13 19 -13t19 13v11Z" style="fill:var(--crust);stroke:var(--ink);stroke-width:1.5"/><path d="M' + (x + 10) + " " + (y - 8) + "l4 -8M" + (x + 18) + " " + (y - 8) + "l4 -8M" + (x + 26) + " " + (y - 8) + 'l3 -7" style="stroke:var(--cream);stroke-width:2.5;stroke-linecap:round"/>';
+}
+/* the shop: wall, striped awning, shelves at the sides when there is room. paint(C) draws into a width of C and returns [svg, height] */
+function shop(S, paint){
+  const el = h("div"), TOP = 24;
+  S.scene.append(el);
+  const draw = () => {
+    const real = S.width(), k = real > 620 && innerHeight > 760 ? 1.25 : 1, W = real / k, C = Math.min(W, 460), off = (W - C) / 2;
+    const [inner, HH, label] = paint(C), H = TOP + HH;
+    let s = '<svg role="img" aria-label="' + label + '" width="' + real + '" height="' + H * k + '" viewBox="0 0 ' + W + " " + H + '"><rect width="' + W + '" height="' + H + '" style="fill:var(--wall)"/>';
+    const n = Math.ceil(W / 22);
+    for (let i = 0; i < n; i++) s += '<path d="M' + i * 22 + " 0h22v11a11 6 0 0 1 -22 0Z" + '" style="fill:var(--' + (i % 2 ? "cream" : "berry") + ');stroke:var(--ink);stroke-width:1"/>';
+    if (off > 60) [0, W - off].forEach(x => [.45, .85].forEach(f => {
+      const y = TOP + HH * f, m = Math.floor((off - 16) / 44), x0 = x + (off - m * 44) / 2;
+      for (let i = 0; i < m; i++) s += bread(x0 + 3 + i * 44, y);
+      s += box(x + 6, y, off - 12, 6, 2, "var(--shelf)");
+    }));
+    el.innerHTML = s + '<g transform="translate(' + off + " " + TOP + ')">' + inner + "</g></svg>";
+  };
+  S.drawers.push(draw);
+  return draw;
+}
+
+/* a machine with its paper slip. Returns [svg, height]
+   o: x, y, w, m (a machine from the data), unit, shown (rows), ratios (how many), mark (index of the upper row of a pair) */
+function slip(o){
+  o = {...o, ...o.m, shown:o.shown || o.m.sizes.length};
+  const rh = tight() ? 23 : 27, px = o.x + 6, pw = o.w - 12, top = o.y + 30, body = top + 21, bottom = body + o.sizes.length * rh + 5;
+  const cn = px + pw * .34, ct = px + pw * .72, cr = px + pw * .885, list = ratios(o.times);
+  let s = "", zig = "", teeth = Math.round(pw / 10), d = pw / teeth;
+  for (let i = 0; i < teeth; i++) zig += "l" + -d / 2 + " 6l" + -d / 2 + " -6";
+  s += '<path d="M' + px + " " + top + "h" + pw + "V" + bottom + zig + 'Z" style="fill:var(--paper);stroke:var(--ink);stroke-width:1.5"/>';
+  if (o.mark >= 0) s += box(px + 1, body + o.mark * rh, pw - 2, 2 * rh, 0, "var(--gold)", "opacity:.55");
+  s += box(o.x, o.y, o.w, 28, 7, "var(--oven)") + box(o.x + 3, o.y + 25, o.w - 6, 6, 3, "var(--ink)", "") + txt(o.x + o.w / 2, o.y + 18, 14.5, o.name, {c:"#FFFFFF"});
+  const head = (x, t, a) => txt(x, top + 17, 12, t, {a, w:600, c:"var(--muted)"});
+  s += head(cn, o.unit, "end") + head(ct, "seconds", "end");
+  if (o.ratios) s += head(cr, "ratio");
+  o.sizes.forEach((n, i) => {
+    if (i >= o.shown) return;
+    const y = body + i * rh + rh * .5 + 5;
+    s += fresh(o.fresh === "row" && i === o.shown - 1, txt(cn, y, 13.5, whole(n), {a:"end", w:600}) + txt(ct, y, 13.5, one(o.times[i]), {a:"end"}));
+  });
+  for (let i = 0; i < (o.ratios || 0); i++){
+    const y = body + (i + 1) * rh;
+    s += fresh(o.fresh === "ratio" && i === o.ratios - 1, '<path d="M' + (ct + 3) + " " + (y - rh * .36) + "h3v" + rh * .72 + 'h-3" style="fill:none;stroke:var(--berry);stroke-width:1.5"/>' + txt(cr + 1, y + 5, 13.5, one(list[i]), {c:"var(--berry)"}));
+  }
+  return [s, bottom + 6 - o.y];
+}
+/* oven clock, centre at x, y */
+function clock(x, y, r, result, label, turn){
+  let s = '<g transform="translate(' + x + " " + y + ')"><circle r="' + r + '" style="fill:var(--steel);stroke:var(--ink);stroke-width:2"/><circle r="' + (r - 5) + '" style="fill:var(--paper);stroke:var(--ink);stroke-width:1.5"/>';
+  for (let i = 0; i < 12; i++) s += '<path d="M0 ' + (7 - r) + 'v4" transform="rotate(' + i * 30 + ')" style="stroke:var(--ink);stroke-width:1.5"/>';
+  s += "<g" + (turn ? ' class="turn"' : "") + '><path d="M0 0V' + (13 - r) + 'M0 0L8 5" style="stroke:var(--berry);stroke-width:3;stroke-linecap:round"/></g><circle r="3" style="fill:var(--ink)"/></g>';
+  return s + txt(x, y + r + 20, 19, result, {w:800}) + txt(x, y + r + 37, 13, label, {w:600});
+}
+
+/* ==================================================================
+   STEP 1: double the orders, guess, first ratio
+   ================================================================== */
+async function stepFestival(S){
+  const t = PLANNER.times, SIZES = PLANNER.sizes, st = {shown:1, ratios:0, mark:-1, clock:false, fresh:""};
+  const draw = shop(S, C => {
+    const w = C - 126, [s, sh] = slip({x:8, y:8, w, m:PLANNER, unit:"orders", ...st}), H = sh + 18, cx = C - 58;
+    const n = SIZES[st.shown - 1] / 25, each = tight() ? 2.4 : 3.2, base = H - 28;
+    let p = "";
+    for (let i = 0; i < n; i++) p += box(cx - 30 + (i * 7 % 5) - 2, base - (i + 1) * each, 60, each, 1, "var(--paper)", "stroke:var(--ink);stroke-width:1");
+    p += box(cx - 42, base, 84, 5, 2, "var(--shelf)") + txt(cx, base + 21, 12, "order slips", {w:600});
+    st.fresh = "";
+    return [s + p + (st.clock ? clock(cx, 34, 25, "?", whole(FESTIVAL) + " orders") : ""), H, "The order planner. " + SIZES.slice(0, st.shown).map((n, i) => whole(n) + " orders: " + one(t[i]) + " seconds").join(", ")];
+  });
+  draw();
+  await act(S, "Double the orders. What happens to the time?", "Double to 100 orders");
+  st.shown = 2; st.fresh = "row"; draw();
+  await watch(S, "the orders keep doubling.");
+  for (let i = 3; i <= 4; i++){ st.shown = i; st.fresh = "row"; draw(); await pause(S, 1400); }
+  st.clock = true; draw();
+  S.say(null, "A normal day has 400 orders. The plan is ready in " + whole(t[3]) + " seconds. Next month is the city festival, with " + whole(FESTIVAL) + " orders.");
+  festivalGuess = await guess(S, "How long will the plan take on the festival morning?", ["About 10 hours", "About 6 minutes", "About 1 hour"]);
+  S.rule("New here: <b>ratio</b> = new time ÷ old time. It says how many times as long something takes.");
+  const said = "Your guess: <b>" + lower(festivalGuess) + "</b>. You find out in step 4. ";
+  S.say(null, said + "First, look at how the time grows.");
+  st.mark = 2; draw();
+  const first = await ask(S, {task:"From 200 to 400 orders, " + one(t[2]) + " s became " + one(t[3]) + " s. What is the ratio?",
+    opts:[{t:"About 27", why:"27 s is what was added. Divide the times instead."}, {t:"About 4", ok:true}, {t:"About 2", why:"the orders doubled, but the time did more. 2 × 9.1 s is only 18.2 s."}],
+    right:"36 ÷ 9.1 is about 4."});
+  await watch(S, "the other ratios.");
+  st.mark = -1;
+  for (let i = 1; i <= 3; i++){ st.ratios = i; st.fresh = "ratio"; draw(); await pause(S, 1100); }
+  S.say(first ? "good" : "how", "36 ÷ 9.1 is about 4, and every ratio is near 4: " + ratioText(PLANNER) + ". <b>Twice the orders, 4 times the time.</b> But why 4?");
+  S.finish();
+}
+
+/* ==================================================================
+   STEP 2: a row, a tray and a stack double. All three stay on screen
+   ================================================================== */
+function loaves(x, y, c, cols, rows){       // top left corner at x, y
+  const rx = c * .41, ry = c * .33;
+  let a = "", b = "";
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++){
+    const cx = x + (i + .5) * c, cy = y + (j + .5) * c;
+    a += "M" + (cx - rx).toFixed(1) + " " + cy.toFixed(1) + "a" + rx.toFixed(1) + " " + ry.toFixed(1) + " 0 1 0 " + (2 * rx).toFixed(1) + " 0a" + rx.toFixed(1) + " " + ry.toFixed(1) + " 0 1 0 " + (-2 * rx).toFixed(1) + " 0";
+    b += "M" + (cx - c * .12).toFixed(1) + " " + (cy + c * .1).toFixed(1) + "l" + (c * .24).toFixed(1) + " " + (-c * .2).toFixed(1);
+  }
+  return '<path d="' + a + '" style="fill:var(--crust);stroke:var(--crustDark);stroke-width:1"/><path d="' + b + '" style="fill:none;stroke:var(--crustDark);stroke-width:1.2"/>';
+}
+async function stepTray(S){
+  const st = {on:0, g:[1, 1, 1], done:[false, false, false], fresh:-1};
+  const BASE = [4, 16, 64], NAME = ["One row: n", "Tray: n × n", "Stack: n × n × n"], MEANS = ["Ratio 2 → n", "Ratio 4 → n²", "Ratio 8 → n³"];
+  const count = i => BASE[i] + (st.g[i] > 1 ? " → " + BASE[i] * st.g[i] : "") + " loaves";
+  const badge = (x, y, t) => box(x - (t.length > 1 ? 18 : 10), y - 10, t.length > 1 ? 36 : 20, 20, 10, "var(--cream)") + txt(x, y + 5, 13, t);
+  const steel = (x, y, w, hh) => box(x - 3, y - 3, w + 6, hh + 6, 4, "var(--steel)");
+  const group = "fill:none;stroke:var(--berry);stroke-width:2";
+  // groups of 4 × rows loaves, the first one at the lower left corner x, y
+  const groups = (part, x, y, c, rows, front) => {
+    let s = "";
+    for (let i = 0; i < Math.min(st.g[part], rows === 1 ? 2 : 4); i++){
+      const gx = x + (i % 2) * 4 * c, gy = y - rows * c * (1 + Math.floor(i / 2));
+      s += fresh(st.fresh === part && i === st.g[part] - 1, loaves(gx, gy, c, 4, rows) + (front && st.g[part] > 1 ? '<rect x="' + (gx + 1) + '" y="' + (gy + 1) + '" width="' + (4 * c - 2) + '" height="' + (rows * c - 2) + '" rx="3" style="' + group + '"/>' + badge(gx + 2 * c, gy + rows * c / 2, String(i + 1)) : ""));
+    }
+    return s;
+  };
+  const draw = shop(S, C => {
+    const low = innerHeight < 480, half = C / 2, c1 = Math.min(22, (C - 152) / 8), c2 = Math.min(low ? 11 : tight() ? 13 : 17, (half - 26) / 8), c3 = Math.min(low ? 7.6 : tight() ? 9 : 12, (half - 26) / 11.5), off = c3 / 2;
+    const y1 = 30 + c1, top2 = y1 + 18, y2 = top2 + 8 + Math.max(8 * c2, 11.5 * c3), H = y2 + 74;
+    const area = [[4, 4, C - 8, c1 + 36], [4, top2, half - 7, H - top2 - 6], [half + 3, top2, half - 7, H - top2 - 6]][st.on];
+    let s = box(area[0], area[1], area[2], area[3], 8, "var(--cream)", "stroke:var(--gold);stroke-width:4");
+    // the row
+    const x1 = 14, big = i => st.g[i] > 1 ? 8 : 4, tx = x1 + 8 * c1 + 10;
+    s += steel(x1, y1 - c1, big(0) * c1, c1) + groups(0, x1, y1, c1, 1, true);
+    s += txt(x1, 21, 13.5, NAME[0] + '<tspan dx="10" font-weight="600">' + count(0) + "</tspan>", {a:"start"}) + (st.done[0] ? pill(tx + 52, y1 - c1 / 2 - 11.5, 104, MEANS[0], "var(--berry)", "#FFFFFF") : "");
+    // the tray
+    const x2 = (half - 8 * c2) / 2, n2 = big(1);
+    s += steel(x2, y2 - n2 * c2, n2 * c2, n2 * c2) + groups(1, x2, y2, c2, 4, true);
+    // the stack: back trays first
+    const x3 = half + (half - 11.5 * c3) / 2, n3 = big(2);
+    let back = "", front = "";
+    for (let k = st.g[2] === 8 ? 7 : 3; k >= 0; k--){
+      const x = x3 + k * off, y = y2 - k * off, one = steel(x, y - n3 * c3, n3 * c3, n3 * c3) + groups(2, x, y, c3, 4, k === 0);
+      if (k > 3) back += one; else front += one;
+    }
+    s += fresh(st.fresh === 2 && st.g[2] === 8, back) + front;
+    if (st.g[2] === 8) s += badge(x3 + 8 * c3 + 4 * off, y2 - 8 * c3 - 3 * off, "5–8");
+    [1, 2].forEach(i => { const cx = half * (i - .5); s += txt(cx, y2 + 20, 13.5, NAME[i]) + txt(cx, y2 + 37, 13, count(i), {w:600}); if (st.done[i]) s += pill(cx, y2 + 42, 104, MEANS[i], "var(--berry)", "#FFFFFF"); });
+    st.fresh = -1;
+    return [s, H, NAME.map((t, i) => t + ", " + count(i) + (st.done[i] ? ", " + MEANS[i].toLowerCase().replace("→", "means") : "")).join(". ")];
+  });
+  const grow = async (i, to) => {
+    for (const g of to){ st.g[i] = g; st.fresh = i; draw(); await pause(S, 1300); }
+    st.done[i] = true; draw();
+  };
+  draw();
+  await act(S, "One row has n = 4 loaves. Double n.", "Double n to 8");
+  await grow(0, [2]);
+  S.say(null, "4 loaves became 8, so 2 groups. <b>Ratio 2 means n.</b>");
+  st.on = 1; draw();
+  const first = await ask(S, {task:"A tray has n rows of n loaves. n doubles. How many times as many loaves?",
+    opts:[{t:"2 times", why:"the tray gets twice as wide. But it also gets twice as deep."}, {t:"8 times", why:"8 is the new n. Ask how many of the old trays fit into the new one."}, {t:"4 times", ok:true}],
+    right:"2 × 2 = 4: twice as wide and twice as deep. <b>Ratio 4 means n².</b>"});
+  await watch(S, "the tray grows.");
+  await grow(1, [2, 3, 4]);
+  st.on = 2; draw();
+  await watch(S, "now a stack of n trays. n doubles again.");
+  await grow(2, [2, 3, 4, 8]);
+  S.say(first ? "good" : "how", "Tray: 2 × 2 = 4, so <b>ratio 4 means n².</b> Stack: also twice as high, 2 × 2 × 2 = 8, so <b>ratio 8 means n³.</b>");
+  S.finish();
+}
+
+/* ==================================================================
+   STEP 3: read the growth from measured times
+   ================================================================== */
+function shapes(C, y, match){              // the three shapes from step 2, as a reminder. match: index of the one that fits
+  const c = 7, w = (C - 24) / 3;
+  return [["Row: n", "ratio 2"], ["Tray: n²", "ratio 4"], ["Stack: n³", "ratio 8"]].map(([name, ratio], i) => {
+    const x = 6 + i * (w + 6), cx = x + w / 2, left = cx - 2 * c - (i === 2 ? 5 : 0), low = y + 46;
+    const tray = (a, b, rows) => box(a - 2, b - rows * c - 2, 4 * c + 4, rows * c + 4, 3, "var(--steel)") + loaves(a, b - rows * c, c, 4, rows);
+    let art = "";
+    for (let k = i === 2 ? 3 : 0; k >= 0; k--) art += tray(left + k * 3.5, low - k * 3.5, i ? 4 : 1);
+    return box(x, y, w, 88, 8, match === i ? "var(--gold)" : "var(--cream)", "stroke:var(--ink);stroke-width:" + (match === i ? 3 : 1)) + art + txt(cx, y + 65, 13.5, name) + txt(cx, y + 81, 13, ratio, {w:600});
+  }).join("");
+}
+async function stepMachines(S){
+  const st = {pair:false, ratios:0, mark:1, match:-1, named:false, fresh:""};
+  const draw = shop(S, C => {
+    let s = "", sh = 0, label;
+    if (!st.pair){
+      const w = Math.min(C - 24, 300);
+      [s, sh] = slip({x:(C - w) / 2, y:8, w, m:PACKER, unit:"orders", ratios:st.ratios, mark:st.mark, fresh:st.fresh});
+      s += shapes(C, 16 + sh, st.match);
+      label = spoken(PACKER, "orders") + ". Below: row, n, ratio 2. Tray, n squared, ratio 4. Stack, n cubed, ratio 8." + (st.match === 2 ? " The stack fits." : "");
+    } else {
+      [LABELS, SORTER].forEach((m, i) => {
+        const w = (C - 18) / 2, x = 6 + i * (w + 6), [a, b] = slip({x, y:8, w, m, unit:"boxes", ratios:3, mark:-1});
+        s += a; sh = b;
+        if (st.named) s += pill(x + w / 2, 14 + sh, 136, ["labels: n", "sorting: n · log n"][i], "var(--berry)", "#FFFFFF");
+      });
+      label = [LABELS, SORTER].map(m => spoken(m, "boxes") + ". Ratios " + ratioText(m)).join(". ");
+    }
+    st.fresh = "";
+    return [s, st.pair ? sh + 50 : sh + 112, label];
+  });
+  draw();
+  await ask(S, {task:"From 200 to 400 orders, 5 s became 40 s. Which shape grows like that?",
+    opts:[{t:"The tray", why:"a tray gets 4 times as many loaves. Then 5 s would become 20 s."}, {t:"The row", why:"a row only doubles. Then 5 s would become 10 s."}, {t:"The stack", ok:true}],
+    right:"40 ÷ 5 = 8, like the stack. So the box packer grows like <b>n³</b>. That makes sense: it tries every group of <b>three</b> orders."});
+  st.match = 2; draw();
+  await watch(S, "is the other ratio near 8 too?");
+  st.mark = -1;
+  for (let i = 1; i <= 2; i++){ st.ratios = i; st.fresh = "ratio"; draw(); await pause(S, 1300); }
+  await pause(S, 2200);
+  S.rule("At the packing table, one machine <b>glues a label on each box</b>. That is n. The other <b>sorts the boxes by street</b>. Sorting is <b>n · log n</b>: its ratio is always a bit over 2.");
+  S.say(null, "");
+  st.pair = true; draw();
+  await ask(S, {task:"Look at the ratios. Which machine sorts the boxes?",
+    opts:[{t:"Machine B", ok:true}, {t:"Machine A", why:"one of its ratios is only 1.9. Sorting is over 2 every time."}, {t:"Nobody can tell", why:"one ratio is not enough, but here you have three. Is one machine always over 2?"}],
+    right:"Machine B is over 2 every time: " + ratioText(SORTER) + ". Machine A jumps around 2: " + ratioText(LABELS) + ". <b>One ratio can fool you, so look at several.</b>"});
+  st.named = true; draw();
+  S.finish();
+}
+
+/* ==================================================================
+   STEP 4: predict. One tile = the measured run
+   ================================================================== */
+async function stepPredict(S){
+  const last = PLANNER.times[3], st = {rows:0, result:"?", label:FESTIVAL, turn:false};
+  const all = whole(last * 100 / 3600) + " hour";
+  const draw = shop(S, C => {
+    const c = Math.min(innerHeight < 480 ? 12 : 17, (C - 152) / 10), x = 16, y = 34 + 10 * c, H = y + 34;
+    let s = txt(x, 22, 13.5, "1 tile = " + whole(last) + " s", {a:"start"}) + (st.rows ? steelTray(x, y, c) : "");
+    for (let j = 0; j < Math.max(1, st.rows); j++) for (let i = 0; i < (st.rows ? 10 : 1); i++){
+      s += '<rect x="' + (x + i * c + 1) + '" y="' + (y - (j + 1) * c + 1) + '" width="' + (c - 2) + '" height="' + (c - 2) + '" rx="3" style="fill:var(--crust);stroke:var(--crustDark);stroke-width:1"/>';
+    }
+    s += txt(x, y + 22, 13.5, st.rows === 10 ? "10 × 10 = 100 tiles" : "400 orders", {a:"start"});
+    s += clock(C - 62, 62, 32, st.result, whole(st.label) + " orders", st.turn);
+    st.turn = false;
+    return [s, H, "One tile is a normal day: 400 orders in " + whole(last) + " seconds. " + (st.rows === 10 ? "100 tiles are filled. " : "") + whole(st.label) + " orders: " + (st.result === "?" ? "not known yet" : st.result)];
+  });
+  const steelTray = (x, y, c) => box(x - 3, y - 10 * c - 3, 10 * c + 6, 10 * c + 6, 4, "var(--steel)");
+  draw();
+  S.say(null, "Back to the festival: from 400 to " + whole(FESTIVAL) + " orders. That is 10 times as many.");
+  const first = await ask(S, {task:"How many times as long will the planner need?",
+    opts:[{t:"1,000 times", why:"10 × 10 × 10 is for n³. A tray has only two sides."}, {t:"10 times", why:"that is for a program that grows like n. Here both sides of the tray get 10 times as long."}, {t:"100 times", ok:true}],
+    right:"10 × 10 = 100. And " + whole(last) + " s × 100 = " + whole(last * 100) + " s. That is <b>" + all + "</b>."});
+  await watch(S, "100 tiles, each " + whole(last) + " s.");
+  for (let j = 1; j <= 10; j++){ st.rows = j; draw(); await pause(S, 260); }
+  st.result = all; st.turn = true; draw();
+  await pause(S, 1900);
+  const hit = festivalGuess === "About 1 hour";
+  S.say(first ? "good" : "how", "10 × 10 = 100, and " + whole(last) + " s × 100 is <b>" + all + "</b>. So on the festival morning the bakery must start the plan an hour early. Your guess was " + lower(festivalGuess) + (hit ? ". Well guessed!" : ".") + " <b>One time and the growth are enough to predict.</b>");
+  S.finish();
+}
+
+/* ==================================================================
+   STEP 5: recap, both moves alone
+   ================================================================== */
+async function stepNew(S){
+  const t = VAN.times, k = VAN.order / VAN.sizes[1], total = t[1] * k ** 2, st = {ratios:0, result:"?", turn:false, fresh:""};
+  const draw = shop(S, C => {
+    const [s, sh] = slip({x:8, y:8, w:C - 126, m:VAN, unit:"orders", mark:-1, ratios:st.ratios, fresh:st.fresh});
+    const out = [s + clock(C - 58, 40, 30, st.result, whole(VAN.order) + " orders", st.turn), Math.max(sh + 18, 120), spoken(VAN, "orders") + ". " + whole(VAN.order) + " orders: " + (st.result === "?" ? "not known yet" : st.result)];
+    st.fresh = ""; st.turn = false;
+    return out;
+  });
+  draw();
+  const list = h("ul", "recap",
+    "<li><b>Double</b> the input: " + whole(t[0]) + " s became " + whole(t[1]) + " s.</li>" +
+    '<li><b>Read the ratio:</b> it grows like <span class="blank">?</span></li>' +
+    '<li><b>Predict:</b> ' + k + ' times the orders take <span class="blank">?</span> times as long.</li>');
+  S.scene.append(list);
+  const [b1, b2] = list.querySelectorAll(".blank");
+  const fill = (b, v) => { b.textContent = v; b.className = "blank full"; };
+  await ask(S, {task:"How long will the van planner need for " + whole(VAN.order) + " orders?",
+    opts:[{t:total + " s", ok:true}, {t:"648 s", why:"that is 27 times as long, which fits n³. Read the ratio again: 24 ÷ 6."}, {t:"72 s", why:"that is only 3 times as long, which fits n. Read the ratio first: 24 ÷ 6."}],
+    right:whole(t[1]) + " ÷ " + whole(t[0]) + " = " + t[1] / t[0] + ", so it grows like n². Then 3 × 3 = 9, and " + t[1] + " s × 9 = <b>" + total + " s</b>, between 3 and 4 minutes."});
+  await watch(S, "the ratio, then the prediction.");
+  st.ratios = 1; st.fresh = "ratio"; draw(); fill(b1, "n²");
+  await pause(S, 1700);
+  fill(b2, "9");
+  await pause(S, 1100);
+  st.result = total + " s"; st.turn = true; draw();
+  await pause(S, 1700);
+  S.finish();
+}
+
+const SCREENS = [
+  {step:"1 of 5", title:"The festival morning", bar:"#5E2F1B", steady:true, build:stepFestival,
+   rule:"Every morning, a program called the <b>order planner</b> decides which orders the bakery bakes together."},
+  {step:"2 of 5", title:"What happens when n doubles?", bar:"#8A3A1C", steady:true, build:stepTray,
+   rule:"The baker checks every loaf once. So <b>number of loaves = number of steps</b>."},
+  {step:"3 of 5", title:"Match the ratio to a shape", bar:"#2F5F73", steady:true, build:stepMachines,
+   rule:"The <b>box packer</b> is another program. It decides which orders share a box. <b>Divide its times, then find the shape with that ratio.</b>"},
+  {step:"4 of 5", title:"Predict the festival", bar:"#9E2B4B", steady:true, build:stepPredict,
+   rule:"The order planner had ratio 4, like the tray. It compares <b>every order with every other order</b>: n × n."},
+  {step:"5 of 5", title:"Now both moves", bar:"#5E2F1B", steady:true, build:stepNew,
+   rule:"The <b>van planner</b> finds the way for the delivery van. Next week is the summer market, with " + whole(VAN.order) + " orders. <b>Read the ratio, then predict.</b>",
+   last:"Job done! Double, read the ratio, predict."}
+];
+start();
+</script>
+</body>
+</html>
