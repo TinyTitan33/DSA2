@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Which grows faster?</title>
+<style>
+:root{
+  color-scheme:light;
+  --ink:#17263C; --muted:#4C5B70; --bg:#E6EFE4; --panel:#FFFFFF; --line:#C9D4DE;
+  --action:#1D4482; --on:#FFFFFF;
+  --sky:#CFE8F5; --stand:#8B9BB0; --grass:#5DB071; --grass2:#53A567; --clay:#C9603A; --chalk:#FFFFFF;
+  --r1:#FFD23F; --r2:#8FDCFF; --gold:#FFD23F; --board:#17263C;
+  --good:#1F7340; --bad:#A33A12; --how:#5B3E96;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+p,h1,ul{margin:0}
+button,input{font:inherit;color:inherit;margin:0}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #E08A00;outline-offset:2px}
+.strip:focus{outline:none}
+svg text{font-family:inherit}
+svg{display:block}
+
+#app{max-width:860px;margin:0 auto;background:var(--panel);min-height:100vh;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--bar,var(--ink));color:var(--on);transition:background .35s}
+.bar>div{flex:1;min-width:0}
+.bar small{display:block;font-size:13px;color:#E4ECF6}
+.bar h1{font-size:18px;line-height:1.2}
+.restart{flex:none;min-height:44px;padding:4px 12px;border:1px solid rgba(255,255,255,.6);border-radius:8px;background:transparent;color:var(--on);font-size:14px}
+#screens{flex:1}
+
+.strip{padding:12px 14px;min-height:150px}
+.strip>*+*{margin-top:8px}
+.fb{border-radius:0}
+.tag{display:inline-block;color:var(--on);font-weight:700;font-size:14px;border-radius:6px;padding:1px 8px;margin-right:6px}
+.tag.good{background:var(--good)} .tag.bad{background:var(--bad)} .tag.how{background:var(--how)}
+.rule{color:#33435A}
+/* the card holds the one thing to do now. Its colour tells what kind of thing it is */
+.card{border-radius:12px;padding:10px 12px;border-left:7px solid;box-shadow:0 1px 4px rgba(23,38,60,.18)}
+.card.q{background:#FFE9A6;border-color:#E39A00}
+.card.do{background:#DCE9FF;border-color:#3D74D6}
+.card.done{background:#D6F0DC;border-color:var(--good)}
+.cardtop{display:flex;align-items:center;gap:10px}
+.icon{flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--on);font-size:21px;font-weight:800;line-height:1}
+.q .icon{background:#A85D00} .do .icon{background:#2B5DB8} .done .icon{background:var(--good)}
+.task{font-size:19px;line-height:1.25;font-weight:750}
+.card .answers{margin-top:10px}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #fff;margin-right:6px;vertical-align:-2px}
+.answers button{white-space:normal}
+.dot+span,.fn{white-space:nowrap}
+@media (max-width:350px){.dot{width:11px;height:11px;margin-right:4px;vertical-align:-1px}}
+@keyframes pop{0%{opacity:0;transform:translateY(10px) scale(.98)}60%{opacity:1;transform:translateY(-2px) scale(1.01)}100%{transform:none}}
+.card.pop{animation:pop .38s ease-out}
+@keyframes enter{from{opacity:0}to{opacity:1}}
+.scene{animation:enter .35s ease-out}
+.answers{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.answers.one{grid-template-columns:minmax(0,1fr)}
+.answers button{min-height:48px;padding:6px 6px;border:0;border-radius:10px;background:var(--action);color:var(--on);font-weight:600;line-height:1.2}
+.chip{display:inline-block;background:#E3EAF4;border-radius:6px;padding:0 7px;font-weight:700;white-space:nowrap}
+.nw{white-space:nowrap}
+
+.slider{padding:10px 14px 12px}
+.slider p{text-align:center}
+.srow{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:10px;align-items:center}
+.srow button{height:44px;border:2px solid var(--action);border-radius:10px;background:var(--panel);color:var(--action);font-size:24px;font-weight:700;line-height:1;padding:0}
+.srow input{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;cursor:pointer;touch-action:pan-y}
+.srow input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--line)}
+.srow input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:var(--action);border:3px solid var(--on);box-shadow:0 0 0 2px var(--action)}
+.srow input::-moz-range-track{height:8px;border-radius:4px;background:var(--line)}
+.srow input::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--action);border:3px solid var(--on);box-shadow:0 0 0 2px var(--action)}
+.slider.off{opacity:.4}
+.slider.off *{cursor:default}
+
+.nav{position:sticky;bottom:0;z-index:5;display:flex;justify-content:space-between;gap:10px;padding:8px 12px;background:var(--panel);border-top:1px solid var(--line)}
+.nav button{min-height:46px;min-width:110px;border-radius:10px;font-weight:700;border:2px solid var(--line);background:var(--panel);color:var(--ink)}
+.nav button:disabled{color:#5F6E82;background:#EEF1F5;border-color:#EEF1F5;cursor:default}
+.nav .next.ready{background:var(--action);border-color:var(--action);color:var(--on)}
+
+.recap{list-style:none;padding:14px;display:grid;gap:10px}
+.recap li{border-left:5px solid var(--gold);padding-left:12px;font-size:17px}
+.under{padding:12px 14px}
+
+@keyframes cheer{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.cheer .row{animation:cheer .35s ease-in-out 4}
+.cheer .row:nth-child(even){animation-delay:.12s}
+@media (prefers-reduced-motion:reduce){.cheer .row,.card.pop,.scene{animation:none}.bar{transition:none}}
+
+/* short, wide windows (a phone on its side): text left, picture right */
+#app.low .screen{display:grid;grid-template-columns:minmax(0,44fr) minmax(0,56fr);align-items:start}
+#app.low{max-width:1000px}
+#app.low .strip{position:sticky;top:0;padding:8px 10px;min-height:0;font-size:15px}
+#app.low .task{font-size:16.5px}
+#app.low .card{padding:7px 9px}
+#app.low .icon{width:28px;height:28px;font-size:17px}
+#app.low .card .answers{margin-top:7px}
+#app.low .strip>*+*{margin-top:6px}
+#app.low .bar{padding:3px 10px}
+#app.low .nav{padding:4px 10px}
+#app.low .nav button,#app.low .restart{min-height:44px}
+#app.low .slider{padding:4px 10px}
+#app.low .answers button{min-height:44px}
+@media (max-width:350px){.answers button{font-size:15px}.strip{padding:10px}}
+@media (max-width:359px){.restart span{display:none}.bar{padding:6px 10px}.bar small{font-size:12px;white-space:nowrap}.bar h1{font-size:16.5px}}
+#app.low .stad+.slider p{display:none}
+#app.low .sb{padding:4px 12px}
+
+.code{margin:0;padding:8px 12px 10px;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-x:auto}
+.code span{display:block;padding:0 6px;white-space:pre}
+.code .same{color:#5A6779}
+.code .hot{background:#F6DCE7;border-radius:6px;font-weight:700;color:#6B2A48}
+@media (max-width:360px){.code{font-size:12px;padding:6px 6px 8px}}
+#app.low .code{padding:4px 8px;font-size:13px;line-height:1.45}
+.codechip{background:#F6DCE7;color:#6B2A48;border-radius:5px;padding:1px 6px;font:700 14px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="bar"><div><small id="where"></small><h1 id="title"></h1></div><button class="restart" id="restart" type="button">Restart<span> step</span></button></header>
+  <main id="screens"></main>
+  <nav class="nav" aria-label="Steps"><button id="back" type="button">Back</button><button id="next" class="next" type="button">Next</button></nav>
+</div>
+<script>
+"use strict";
+/* ==================================================================
+   SHARED PARTS: page frame, questions, slider, stadium
+   ================================================================== */
+const $ = id => document.getElementById(id);
+const app = $("app"), host = $("screens"), backBtn = $("back"), nextBtn = $("next");
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const whole = v => Math.round(v).toLocaleString("en-US");
+function short(v){                         // quotients: whole numbers from 100 on, else 3 or 4 digits
+  if (v >= 100) return whole(v);
+  if (v >= 1) return Number.isInteger(v) ? String(v) : v.toFixed(3);
+  return v.toLocaleString("en-US", {maximumSignificantDigits:3});
+}
+function h(tag, cls, html){
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (html !== undefined) el.innerHTML = html;
+  return el;
+}
+// 1, 2, 5, 10, 20, 50, 100, ...
+function sizes(from, to){
+  const out = [];
+  for (let p = 1; p <= to; p *= 10) [1, 2, 5].forEach(k => { if (k * p >= from && k * p <= to) out.push(k * p); });
+  return out;
+}
+
+/* ---- one screen: text strip and picture ---- */
+const TAGS = {good:"Right!", bad:"Not quite:", how:"Here's how:"};
+function makeScreen(def){
+  const S = {el:h("div", "screen"), strip:h("div", "strip"), scene:h("div", "scene"), done:false, drawers:[]};
+  const rule = h("p", "rule", def.rule || ""), fb = h("p", "fb"), task = h("p", "task"), answers = h("div", "answers");
+  const card = h("div", "card q"), top = h("div", "cardtop"), icon = h("span", "icon");
+  icon.setAttribute("aria-hidden", "true");
+  top.append(icon, task); card.append(top, answers);
+  rule.hidden = !def.rule; fb.hidden = true;
+  S.strip.tabIndex = -1;
+  S.strip.setAttribute("aria-live", "polite");
+  S.strip.append(rule, fb, card);
+  S.el.append(S.strip, S.scene);
+  // The text area may grow but never shrinks while a picture is in use, so nothing jumps under the finger
+  let high = 0, queued = false;
+  S.unlock = () => { high = 0; S.strip.style.minHeight = ""; };
+  S.hold = () => {
+    if (!def.steady || queued) return;
+    queued = true;
+    queueMicrotask(() => { queued = false; if (!S.el.isConnected || S.el.hidden || app.classList.contains("low")) return; high = Math.max(high, S.strip.offsetHeight); S.strip.style.minHeight = high + "px"; });
+  };
+  S.rule = t => { rule.innerHTML = t; rule.hidden = !t; };
+  S.say = (kind, t) => { fb.hidden = !t; fb.innerHTML = (kind ? '<span class="tag ' + kind + '">' + TAGS[kind] + "</span>" : "") + (t || ""); S.hold(); };
+  // kind: q = a question, do = something to do with the slider, done = finished
+  S.task = (t, kind) => {
+    kind = kind || "q";
+    task.innerHTML = t;
+    icon.textContent = {q:"?", do:"↔", done:"✓"}[kind];
+    card.className = "card " + kind; void card.offsetWidth; card.classList.add("pop");
+    S.hold();
+  };
+  S.answers = (list, one) => {
+    const had = answers.contains(document.activeElement);
+    answers.textContent = "";
+    answers.className = "answers" + (one ? " one" : "");
+    answers.hidden = !list.length;
+    list.forEach(o => { const b = h("button", "", o.t); b.type = "button"; b.onclick = o.on; answers.append(b); });
+    if (had) S.strip.focus({preventScroll:true});
+    S.hold();
+  };
+  // first wrong answer: a hint that fits this answer. Second wrong answer: the solution.
+  S.ask = (q, then) => {
+    let wrong = 0;
+    S.task(q.task);
+    S.answers(q.opts.map(o => ({t:o.t, on(){
+      if (o.ok){ S.answers([]); S.say("good", q.right); then(true); }
+      else if (++wrong === 1) S.say("bad", o.why);
+      else { S.answers([]); S.say("how", q.how || q.right); then(false); }
+    }})), q.one);
+  };
+  S.finish = () => {
+    S.done = true;
+    S.answers([]);
+    S.task(def.last ? def.last : "Step done. Press Next.", "done");
+    S.el.classList.remove("cheer"); void S.el.offsetWidth; S.el.classList.add("cheer");
+    refreshNav();
+  };
+  S.draw = () => S.drawers.forEach(d => d());
+  S.width = () => S.scene.clientWidth || 320;
+  S.answers([]);
+  return S;
+}
+
+let at = 0;
+const made = [];
+function refreshNav(){
+  const S = made[at], last = at === SCREENS.length - 1;
+  backBtn.disabled = at === 0;
+  nextBtn.hidden = last;
+  nextBtn.disabled = !S || !S.done;
+  nextBtn.classList.toggle("ready", !!S && S.done);
+}
+function show(i, fresh){
+  at = i;
+  const def = SCREENS[i];
+  $("where").textContent = "Step " + def.step + " · " + (def.place || PAGE);
+  app.style.setProperty("--bar", def.bar || "var(--ink)");
+  $("title").textContent = def.title;
+  if (fresh && made[i]){ made[i].el.remove(); made[i] = null; }
+  made.forEach((s, k) => { if (s) s.el.hidden = k !== i; });
+  if (!made[i]){
+    const S = made[i] = makeScreen(def);
+    host.append(S.el);
+    def.build(S);
+  }
+  made[i].draw();
+  refreshNav();
+}
+function go(i, fresh){ show(i, fresh); scrollTo(0, 0); made[i].strip.focus({preventScroll:true}); }
+backBtn.onclick = () => at > 0 && go(at - 1);
+nextBtn.onclick = () => made[at].done && go(at + 1);
+$("restart").onclick = () => go(at, true);
+
+let lastW = 0;
+function relayout(){
+  const w = (host.clientWidth || 320) + (innerHeight < 600 ? .5 : 0), low = innerHeight < 480 && innerWidth > innerHeight && innerWidth >= 540;
+  const changed = low !== app.classList.contains("low");
+  app.classList.toggle("low", low);
+  if (w === lastW && !changed) return;
+  lastW = w;
+  made.forEach(s => s && s.unlock());
+  if (made[at]){ made[at].draw(); made[at].hold(); }
+}
+let frame = 0;
+const soon = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(relayout); };
+if ("ResizeObserver" in window) new ResizeObserver(soon).observe(host);
+addEventListener("resize", soon);
+function start(){ relayout(); show(0); }
+
+/* ---- slider for n. onMove: while it moves. onRest: when it is let go ---- */
+function makeSlider(S, values, first, onMove, onRest){
+  const s = {i:values.indexOf(first), values, last:values.length - 1};
+  const el = h("div", "slider"), lab = h("p"), row = h("div", "srow"), input = h("input");
+  input.type = "range"; input.min = 0; input.max = s.last; input.step = 1; input.value = s.i;
+  input.setAttribute("aria-label", "Job size n");
+  const label = () => { const t = "n = " + whole(values[s.i]); lab.innerHTML = "Job size <b>" + t + "</b>"; input.setAttribute("aria-valuetext", t); };
+  const set = i => { s.i = Math.max(0, Math.min(s.last, i)); input.value = s.i; label(); onMove(values[s.i]); };
+  const step = (d, sign, name) => { const b = h("button", "", sign); b.type = "button"; b.setAttribute("aria-label", name); b.onclick = () => { set(s.i + d); onRest(values[s.i], s.i === s.last); }; return b; };
+  input.oninput = () => set(+input.value);
+  input.onchange = () => onRest(values[s.i], s.i === s.last);
+  const less = step(-1, "−", "Smaller n"), more = step(1, "+", "Bigger n");
+  s.on = yes => { [less, input, more].forEach(x => { x.disabled = !yes; }); el.classList.toggle("off", !yes); };
+  row.append(less, input, more); el.append(lab, row); S.scene.append(el);
+  label();
+  return s;
+}
+
+/* ---- the runner: a small figure, feet at 0,0 ---- */
+function limbs(mode, p){
+  const pt = (x, y, len, a) => [x + len * Math.sin(a), y + len * Math.cos(a)];
+  const leg = q => {
+    const a = mode === "run" ? Math.sin(q) * .85 : (q ? .16 : -.16), bend = mode === "run" ? .25 + .75 * Math.max(0, Math.cos(q)) : 0;
+    const k = pt(0, -18, 9.5, a), f = pt(k[0], k[1], 9.5, a - bend);
+    return "M0 -18L" + k.join(" ") + "L" + f.join(" ");
+  };
+  const arm = (q, side) => {
+    if (mode === "win") return "M0 -31L" + side * 7 + " -38L" + side * 9 + " -47";
+    if (mode === "stand") return "M0 -31L" + side * 4 + " -25L" + side * 4 + " -18";
+    const a = -Math.sin(q) * .9, e = pt(0, -31, 7.5, a), f = pt(e[0], e[1], 7, a + 1.3);
+    return "M0 -31L" + e.join(" ") + "L" + f.join(" ");
+  };
+  return {l1:leg(mode === "run" ? p : 0), l2:leg(mode === "run" ? p + Math.PI : 1), a1:arm(p, 1), a2:arm(p + Math.PI, -1)};
+}
+function runnerSvg(color, mode){
+  const q = limbs(mode, 0), st = "fill:none;stroke-linecap:round;stroke-linejoin:round;";
+  return '<path class="l2" d="' + q.l2 + '" style="' + st + 'stroke:var(--ink);stroke-width:4.5"/><path class="a2" d="' + q.a2 + '" style="' + st + 'stroke:#7A4A2B;stroke-width:3.5"/>' +
+    '<path class="l1" d="' + q.l1 + '" style="' + st + 'stroke:var(--ink);stroke-width:4.5"/>' +
+    '<path d="M0 -31V-19" style="stroke:var(--ink);stroke-width:13;stroke-linecap:round"/><path d="M0 -31V-19" style="stroke:' + color + ';stroke-width:9.5;stroke-linecap:round"/>' +
+    '<circle cx="1" cy="-43" r="6" style="fill:#7A4A2B;stroke:var(--ink);stroke-width:1.5"/><path class="a1" d="' + q.a1 + '" style="' + st + 'stroke:#7A4A2B;stroke-width:3.5"/>';
+}
+function pose(g, mode, p){
+  const q = limbs(mode, p || 0);
+  for (const k in q) g.querySelector("." + k).setAttribute("d", q[k]);
+}
+
+/* ---- stand with crowd ---- */
+const SHIRTS = ["#FFD23F", "#8FDCFF", "#FFFFFF", "#E8775A", "#B9A5E8", "#9FD8A9"];
+function crowdSvg(W, H){
+  let s = '<rect width="' + W + '" height="' + H + '" style="fill:var(--sky)"/><rect y="12" width="' + W + '" height="' + (H - 12) + '" style="fill:var(--stand)"/>';
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let r = 0; r * 14 + 22 < H; r++){
+    s += '<g class="row">';
+    for (let x = 6 + (r % 2) * 7; x < W; x += 14) if (rnd() > .16){
+      const y = 20 + r * 14, c = SHIRTS[Math.floor(rnd() * SHIRTS.length)];
+      s += '<path d="M' + (x - 5) + " " + (y + 11) + "q0 -7 5 -7t5 7Z" + '" style="fill:' + c + '"/><circle cx="' + x + '" cy="' + y + '" r="3.4" style="fill:#7A4A2B"/>';
+    }
+    s += "</g>";
+  }
+  return s;
+}
+const txt = (x, y, size, t, o) => { o = o || {}; return '<text x="' + x + '" y="' + y + '" font-size="' + size + '" text-anchor="' + (o.a || "start") + '" font-weight="' + (o.w || 700) + '" style="fill:' + (o.c || "var(--ink)") + '"' + (o.k ? ' class="' + o.k + '"' : "") + ">" + t + "</text>"; };
+
+/* ---- three kinds of athletes. draw: the figure at 0,0. pose: stand, win or go (p = phase of the movement) ---- */
+const SKIN = "#7A4A2B", ROUND = "fill:none;stroke-linecap:round;stroke-linejoin:round;";
+const line = (cls, d, color, w) => '<path class="' + cls + '" d="' + d + '" style="' + ROUND + "stroke:" + color + ";stroke-width:" + w + '"/>';
+const ATHLETES = {
+  runner:{draw:c => runnerSvg(c, "stand"), pose:(g, mode, p) => pose(g, mode === "go" ? "run" : mode, p)},
+  swimmer:{
+    draw:c => '<g class="up"><g class="arms"></g>' + line("", "M0 -21V-6", "var(--ink)", 14) + line("", "M0 -21V-6", c, 10.5) +
+      '<circle cx="0" cy="-35" r="6.5" style="fill:' + SKIN + ';stroke:var(--ink);stroke-width:1.5"/><path d="M-6.5 -36a6.5 6.5 0 0 1 13 0Z" style="fill:' + c + ';stroke:var(--ink);stroke-width:1.5"/>' +
+      '<ellipse cx="0" cy="-1" rx="15" ry="4.5" style="fill:#BDEBFF"/></g>' +
+      '<g class="flat">' + line("kick", "", "#FFFFFF", 3) + line("", "M-22 -4L-4 -7", "var(--ink)", 11) + line("", "M-22 -4L-4 -7", c, 7.5) + line("arm", "", SKIN, 4.5) +
+      '<circle cx="4" cy="-10" r="6.5" style="fill:' + SKIN + ';stroke:var(--ink);stroke-width:1.5"/><path d="M-2.5 -11a6.5 6.5 0 0 1 13 0Z" style="fill:' + c + ';stroke:var(--ink);stroke-width:1.5"/></g>',
+    pose(g, mode, p){
+      const go = mode === "go", q = s => g.querySelector(s);
+      q(".flat").style.display = go ? "" : "none"; q(".up").style.display = go ? "none" : "";
+      if (go){
+        q(".arm").setAttribute("d", "M-3 -9L" + (-3 + 14 * Math.cos(p * .8)) + " " + (-9 + 11 * Math.sin(p * .8)));
+        const k = 3 * Math.sin(p * 2);
+        q(".kick").setAttribute("d", "M-29 " + (-5 + k) + "l-5 -5M-30 " + (-3 - k) + "l-7 -1");
+      } else q(".arms").innerHTML = line("", mode === "win" ? "M-5 -23L-11 -31L-11 -41M5 -23L11 -31L11 -41" : "M-6 -22L-11 -14L-9 -5M6 -22L11 -14L9 -5", SKIN, 4);
+    }},
+  cyclist:{
+    draw(c){
+      const wheel = x => '<circle cx="' + x + '" cy="-9" r="9" style="fill:none;stroke:#F2F6FB;stroke-width:2.2"/>';
+      return wheel(-13) + wheel(13) + line("spokes", "", "#B9C6D8", 1.4) + line("", "M-13 -9L-6 -21L8 -21L13 -9M-6 -21L0 -9L8 -21L10 -26M0 -9L-13 -9", "#F2F6FB", 2.2) +
+        line("leg", "", "#C9D6E8", 4) + line("", "M-6 -25L3 -36", "var(--ink)", 12) + line("", "M-6 -25L3 -36", c, 9) + line("arm", "", SKIN, 3.8) +
+        '<circle cx="8" cy="-44" r="6" style="fill:' + SKIN + ';stroke:var(--ink);stroke-width:1.5"/><path d="M1.5 -45a6.5 6.5 0 0 1 13 0Z" style="fill:' + c + ';stroke:var(--ink);stroke-width:1.5"/>';
+    },
+    pose(g, mode, p){
+      const w = p * .7, q = s => g.querySelector(s), x = 5 * Math.cos(w), y = -9 + 5 * Math.sin(w);
+      q(".leg").setAttribute("d", "M-6 -23L" + (4 + x * .5) + " " + (-18 + (y + 9) * .6) + "L" + x + " " + y);
+      q(".arm").setAttribute("d", mode === "win" ? "M2 -35L-5 -42L-7 -51M4 -35L13 -40L18 -49" : "M3 -35L6 -27L11 -26");
+      const c = 8 * Math.cos(w), s = 8 * Math.sin(w);
+      q(".spokes").setAttribute("d", [-13, 13].map(o => "M" + (o - c) + " " + (-9 - s) + "L" + (o + c) + " " + (-9 + s) + "M" + (o + s) + " " + (-9 - c) + "L" + (o - s) + " " + (-9 + c)).join(""));
+    }}
+};
+
+/* ---- three places. back: the picture above the lanes, ground: beside the lanes, lane: fill of a lane ---- */
+const PLACES = {
+  dusk:{who:"runner", text:"#FFFFFF", pole:"#FFFFFF", ground:["#3B6350", "#335746"], block:"#A7B3C2", lane:"#CF6A40", edge:"#FFE3C2", edgeStyle:"stroke-width:1.5", defs:"",
+    back(W, H){
+      let s = '<rect width="' + W + '" height="' + H + '" style="fill:#F2875F"/><rect y="' + H * .4 + '" width="' + W + '" height="' + H * .6 + '" style="fill:#F9B074"/><circle cx="' + W * .12 + '" cy="' + H * .62 + '" r="' + H * .3 + '" style="fill:#FFE9A6"/>';
+      s += '<path d="M0 ' + H + "V" + H * .78 + "L" + W * .3 + " " + H * .66 + "H" + W * .7 + "L" + W + " " + H * .78 + "V" + H + 'Z" style="fill:#5A3558"/>';
+      [.06, .94].forEach(k => { s += '<path d="M' + W * k + " " + H + 'V7" style="stroke:#3D2340;stroke-width:4"/><rect x="' + (W * k - 11) + '" y="3" width="22" height="10" rx="2" style="fill:#FFF6D0;stroke:#3D2340;stroke-width:2"/>'; });
+      return s;
+    }},
+  track:{who:"runner", text:"var(--ink)", pole:"var(--ink)", ground:["#5DB071", "#53A567"], block:"#A7B3C2", lane:"#C9603A", edge:"#FFFFFF", edgeStyle:"stroke-width:1.5", defs:"", back:crowdSvg},
+  pool:{who:"swimmer", text:"var(--ink)", pole:"var(--ink)", ground:["url(#tiles)", "url(#tiles)"], block:"#8C9BAE", lane:"url(#water)", edge:"#E2483D", edgeStyle:"stroke-width:4;stroke-dasharray:9 7",
+    defs:'<pattern id="tiles" width="22" height="22" patternUnits="userSpaceOnUse"><rect width="22" height="22" style="fill:#F6EBD6"/><path d="M0 .5H22M.5 0V22" style="stroke:#E6D6B8;stroke-width:1"/></pattern>' +
+      '<pattern id="water" width="28" height="12" patternUnits="userSpaceOnUse"><rect width="28" height="12" style="fill:#2BA3DB"/><path d="M0 7q7 -5 14 0t14 0" style="fill:none;stroke:#8FD8F7;stroke-width:1.6"/></pattern>',
+    back(W, H){
+      let s = '<rect width="' + W + '" height="' + H + '" style="fill:#BFE6EE"/>';
+      for (let x = 10; x < W; x += 62) s += '<rect x="' + x + '" y="14" width="46" height="' + (H - 24) + '" rx="3" style="fill:#EAF8FB;stroke:#7FB9C6;stroke-width:2"/><path d="M' + (x + 23) + ' 14v' + (H - 24) + '" style="stroke:#7FB9C6;stroke-width:2"/>';
+      s += '<g class="row"><path d="M0 4H' + W + '" style="stroke:#3B6C7B;stroke-width:1.5"/>';
+      for (let x = 2, k = 0; x < W; x += 16, k++) s += '<path d="M' + x + ' 4h12l-6 11Z" style="fill:' + ["#E2483D", "#FFD23F", "#1D7FB0"][k % 3] + '"/>';
+      return s + '</g><rect y="' + (H - 5) + '" width="' + W + '" height="5" style="fill:#3B8CA3"/>';
+    }},
+  night:{who:"cyclist", text:"#FFFFFF", pole:"#F2F6FB", ground:["#20443F", "#1B3B38"], block:"#8C9BAE", lane:"#667287", edge:"#FFD23F", edgeStyle:"stroke-width:2;stroke-dasharray:14 10", mid:true, defs:"",
+    back(W, H){
+      let s = '<rect width="' + W + '" height="' + H + '" style="fill:#1A1F45"/>', seed = 11;
+      const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      for (let k = 0; k < W / 14; k++) s += '<circle cx="' + rnd() * W + '" cy="' + rnd() * H * .5 + '" r="1.1" style="fill:#FFFFFF"/>';
+      s += '<circle cx="' + (W - 26) + '" cy="16" r="9" style="fill:#FFF3C4"/>';
+      for (let x = 0; x < W;){
+        const w = 20 + rnd() * 18, t = H * (.42 + rnd() * .32);
+        s += '<rect x="' + x + '" y="' + t + '" width="' + (w + 1) + '" height="' + (H - t) + '" style="fill:' + (rnd() > .5 ? "#39406F" : "#2D3360") + '"/>';
+        for (let a = x + 4; a < x + w - 5; a += 7) for (let b = t + 4; b < H - 5; b += 8) if (rnd() > .45) s += '<rect x="' + a + '" y="' + b + '" width="3.5" height="4" style="fill:#FFD98A"/>';
+        x += w;
+      }
+      return s;
+    }}
+};
+
+/* ---- the race course. The longer lane always fills the field, the other one has its true share ---- */
+function makeStadium(S, fns, board, placeName, o){
+  o = o || {};
+  const el = h("div", "stad"), P = PLACES[placeName], A = ATHLETES[P.who];
+  S.scene.append(el);
+  let TOP = 66; const ROW = fns.length > 2 ? 80 : 86, X0 = 24, WORD = o.word || "steps";
+  const T = {n:1, el};
+  let parts = null, max = 0, frame = 0, then = 0, phase = 0, placed = false;
+  // stage of the athletes: fade (leave the old finish), wait (stand at the start), run (always forward), rest
+  let stage = "rest", clock = 0;
+  const FADE = .14, WAIT = .28, FIELD = 1.6;   // seconds; FIELD = time to run the whole field
+  // for each lane: length now, speed of the change, length to reach (all as a share of the field)
+  const lanes = fns.map(() => ({x:0, v:0, to:0, man:0, mode:""}));
+  T.draw = () => {
+    const tight = innerHeight < 720 || fns.length > 2, real = S.width(), k = real > 620 && innerHeight > (fns.length > 2 ? 800 : 640) ? 1.3 : 1, W = real / k;
+    TOP = tight ? 38 : 66;
+    const H = TOP + fns.length * ROW + (fns.length > 2 ? 4 : 8);
+    max = W - X0 - 28;
+    let s = '<svg role="img" width="' + real + '" height="' + H * k + '" viewBox="0 0 ' + W + " " + H + '"><defs>' + P.defs + "</defs>" + P.back(W, TOP);
+    const bw = 214;
+    s += '<rect x="' + (W - bw) / 2 + '" y="' + (tight ? 4 : 5) + '" width="' + bw + '" height="' + (tight ? 30 : 54) + '" rx="7" style="fill:var(--board);stroke:var(--on);stroke-width:2"/>';
+    s += txt(W / 2, 23, 13, "", {a:"middle", w:600, c:"#C8D6E8", k:"b1"}) + txt(W / 2, tight ? 26 : 48, 23, "", {a:"middle", c:"var(--gold)", k:"b2"});
+    fns.forEach((f, i) => { s += '<rect y="' + (TOP + i * ROW) + '" width="' + W + '" height="' + (ROW + 9) + '" style="fill:' + P.ground[i % 2] + '"/>'; });
+    fns.forEach((f, i) => {
+      const y = TOP + i * ROW;
+      s += '<circle cx="17" cy="' + (y + 13) + '" r="7.5" style="fill:' + f.color + ';stroke:' + P.pole + ';stroke-width:2"/><text x="31" y="' + (y + 18) + '" font-size="15" style="fill:' + P.text + '"><tspan font-weight="800">' + f.name + '</tspan><tspan class="v" dx="8" font-weight="600"></tspan></text>';
+      s += '<g class="win"><rect x="' + (W - 60) + '" y="' + (y + 4) + '" width="52" height="19" rx="9.5" style="fill:var(--gold);stroke:var(--ink);stroke-width:1.5"/>' + txt(W - 34, y + 18, 13, "", {a:"middle"}) + "</g>";
+      s += '<rect x="4" y="' + (y + 56) + '" width="' + (X0 - 4) + '" height="24" style="fill:' + P.block + '"/><rect class="lane" x="' + X0 + '" y="' + (y + 56) + '" width="0" height="24" style="fill:' + P.lane + '"/>';
+      s += '<path class="edge" style="fill:none;stroke:' + P.edge + ";" + P.edgeStyle + '"/>';
+      s += '<path d="M' + X0 + " " + (y + 56) + 'v24" style="stroke:var(--chalk);stroke-width:3"/>';
+      s += '<text class="far" x="' + (W - 10) + '" y="' + (y + 73) + '" text-anchor="end" font-size="13" font-weight="700" style="fill:#FFFFFF">runs out of the picture →</text>';
+      s += '<g class="flag"><path d="M0 ' + (y + 80) + "V" + (y + 30) + '" style="stroke:' + P.pole + ';stroke-width:2.5"/><path d="M0 ' + (y + 30) + 'h17l-5 6 5 6H0Z" style="fill:var(--chalk);stroke:' + P.pole + ';stroke-width:1.5"/></g>';
+      s += '<g class="man">' + A.draw(f.color) + "</g>";
+    });
+    el.innerHTML = s + "</svg>";
+    const all = c => [...el.querySelectorAll(c)];
+    parts = {svg:el.firstChild, b1:all(".b1")[0], b2:all(".b2")[0], v:all(".v"), win:all(".win"), lane:all(".lane"), edge:all(".edge"), far:all(".far"), flag:all(".flag"), man:all(".man")};
+    lanes.forEach(q => { q.mode = ""; });
+    labels();
+    paint();
+  };
+  function labels(){                       // texts change at once, lengths glide
+    const v = fns.map(f => f.f(T.n)), sorted = v.slice().sort((p, q) => q - p), least = sorted[sorted.length - 1], big = o.cut ? sorted[1] : sorted[0];
+    const same = x => Math.abs(x - least) < 1e-9 * least, tie = v.filter(same).length > 1;
+    v.forEach((x, i) => {
+      const cut = x > big * 1.001;                // only with o.cut: this lane is longer than the picture
+      lanes[i].to = cut ? 1.3 : x / big; lanes[i].wins = same(x);
+      if (!parts) return;
+      parts.v[i].textContent = whole(x) + " " + WORD;
+      parts.far[i].style.display = cut ? "" : "none";
+      parts.win[i].style.display = lanes[i].wins ? "" : "none";
+      parts.win[i].lastChild.textContent = tie ? "level" : "wins";
+    });
+    const t = board(T.n), one = TOP < 50, big2 = one ? t[2] || t[1] : t[1];
+    parts.b1.textContent = one ? "" : t[0]; parts.b2.textContent = big2;
+    parts.b2.setAttribute("font-size", one || big2.length > 14 ? 19 : 23);
+    parts.svg.setAttribute("aria-label", "n = " + whole(T.n) + ". " + fns.map((f, i) => f.name + " needs " + whole(v[i]) + " " + WORD).join(", ") + ". " + (tie ? "The shortest lanes are level." : fns[v.indexOf(least)].name + " wins."));
+  }
+  function paint(){
+    const see = stage === "fade" ? 1 - clock / FADE : stage === "wait" ? Math.min(1, clock / FADE) : 1;
+    lanes.forEach((q, i) => {
+      const w = q.x * max, y = TOP + i * ROW, there = q.man >= q.x;
+      const mode = stage === "run" && !there ? "go" : (stage === "run" || stage === "rest") && q.wins ? "win" : "stand";
+      parts.lane[i].setAttribute("width", w.toFixed(2));
+      parts.edge[i].setAttribute("d", P.mid ? "M" + (X0 + 8) + " " + (y + 68) + "H" + (X0 + Math.max(8, w)) : "M" + X0 + " " + (y + 56) + "h" + w.toFixed(2) + "M" + X0 + " " + (y + 80) + "h" + w.toFixed(2));
+      parts.flag[i].setAttribute("transform", "translate(" + (X0 + w).toFixed(2) + " 0)");
+      parts.man[i].setAttribute("transform", "translate(" + (X0 + q.man * max).toFixed(2) + " " + (y + 73) + ")");
+      parts.man[i].setAttribute("opacity", Math.max(0, see).toFixed(2));
+      if (stage !== "fade" && (mode === "go" || mode !== q.mode)){ A.pose(parts.man[i], mode, phase); q.mode = mode; }
+    });
+  }
+  function tick(t){
+    const dt = Math.min(34, t - then) / 1000;
+    then = t; phase += dt * 15; clock += dt;
+    let gliding = false;
+    lanes.forEach(q => {                   // a soft spring: starts gently, stops gently, can change its goal at any time
+      for (let k = 0; k < 4; k++){ q.v += (100 * (q.to - q.x) - 20 * q.v) * dt / 4; q.x += q.v * dt / 4; }
+      if (Math.abs(q.to - q.x) < .0015 && Math.abs(q.v) < .02){ q.x = q.to; q.v = 0; } else gliding = true;
+    });
+    if (stage === "fade" && clock >= FADE){ stage = "wait"; clock = 0; lanes.forEach(q => { q.man = 0; }); }
+    else if (stage === "wait" && clock >= WAIT && !gliding){ stage = "run"; clock = 0; }
+    else if (stage === "run"){
+      lanes.forEach(q => { q.man = Math.min(q.x, q.man + dt / FIELD); });
+      if (lanes.every(q => q.man >= q.x)) stage = "rest";
+    }
+    paint();
+    frame = gliding || stage !== "rest" ? requestAnimationFrame(tick) : 0;
+  }
+  const wake = () => { if (!frame){ then = performance.now(); frame = requestAnimationFrame(tick); } };
+  T.set = n => {                           // the lanes glide to the new lengths, then a new race starts
+    if (placed && n === T.n) return;
+    T.n = n;
+    labels();
+    if (!placed || calm()){ placed = true; stage = "rest"; lanes.forEach(q => { q.x = q.man = q.to; q.v = 0; }); paint(); return; }
+    if (stage === "run" || stage === "rest"){ stage = "fade"; clock = 0; }
+    else if (stage === "wait") clock = Math.min(clock, FADE);
+    wake();
+  };
+  T.text = labels;
+  T.run = () => {                          // the opening race
+    if (calm()) return;
+    stage = "wait"; clock = 0; lanes.forEach(q => { q.man = 0; });
+    paint(); wake();
+  };
+  S.drawers.push(T.draw);
+  T.draw();
+  return T;
+}
+/* ---- one athlete, one loop: every value of j is one landing. The place on the lane is the value of j ---- */
+function makeJumper(S, m, first){
+  const el = h("div", "stad"), P = PLACES.dusk, X0 = 24;
+  S.scene.append(el);
+  const T = {n:first}, WAIT = .5, FADE = .14;
+  let js = m.v(first), parts = null, max = 0, TOP = 56, names = [], frame = 0, then = 0, clock = 0, phase = 0, stage = "wait", landed = 0, shown = -1, gap = 0;
+  const x = j => X0 + j / T.n * max, each = () => Math.min(.42, 2.6 / js.length);
+  T.draw = () => {
+    const tight = innerHeight < 720, real = S.width(), k = real > 620 && innerHeight > 760 ? 1.3 : 1, W = real / k, H = (TOP = tight ? 38 : 60) + 122;
+    max = W - X0 - 34;
+    el.innerHTML = '<svg role="img" width="' + real + '" height="' + H * k + '" viewBox="0 0 ' + W + " " + H + '">' + P.back(W, TOP) + '<rect y="' + TOP + '" width="' + W + '" height="' + (H - TOP) + '" style="fill:' + P.ground[0] + '"/>' +
+      '<rect x="' + (W - 190) / 2 + '" y="4" width="190" height="' + (TOP - 8) + '" rx="7" style="fill:var(--board);stroke:var(--on);stroke-width:2"/>' + txt(W / 2, TOP / 2 + 8, tight ? 19 : 23, "", {a:"middle", c:"var(--gold)", k:"count"}) +
+      '<rect x="4" y="' + (TOP + 72) + '" width="' + (X0 - 4) + '" height="24" style="fill:' + P.block + '"/><rect x="' + X0 + '" y="' + (TOP + 72) + '" width="' + max + '" height="24" style="fill:' + P.lane + ";stroke:" + P.edge + ';stroke-width:1.5"/><path d="M' + X0 + " " + (TOP + 72) + 'v24" style="stroke:var(--chalk);stroke-width:3"/>' +
+      '<path d="M' + (X0 + max) + " " + (TOP + 96) + "V" + (TOP + 44) + 'h18l-5 6 5 6h-18" style="fill:var(--chalk);stroke:var(--chalk);stroke-width:2"/>' + txt(W - 6, TOP + 113, 14, "n = " + whole(T.n), {a:"end", c:P.text, k:"end"}) +
+      '<path class="arcs" style="fill:none;stroke:#FFE3C2;stroke-width:2;stroke-dasharray:4 4"/><path class="bar" style="fill:none;stroke:var(--chalk);stroke-width:9"/><path class="marks" style="fill:none;stroke:var(--chalk);stroke-width:8;stroke-linecap:round"/><g class="names"></g><g class="man">' + ATHLETES.runner.draw(m.color) + "</g></svg>";
+    const q = c => el.querySelector("." + c);
+    parts = {svg:el.firstChild, count:q("count"), end:q("end"), arcs:q("arcs"), bar:q("bar"), marks:q("marks"), names:q("names"), man:q("man")};
+    fresh(); paint();
+  };
+  function fresh(){                        // which numbers under the lane have room
+    shown = -1; gap = max / T.n;
+    names = []; let right = X0 + max - 62;
+    for (let i = js.length - 1; i >= 0 && js.length <= 64; i--){ const half = String(whole(js[i])).length * 4 + 3; if (x(js[i]) + half < right){ names.push(js[i]); right = x(js[i]) - half; } }
+    parts.end.textContent = "n = " + whole(T.n);
+    parts.svg.setAttribute("aria-label", "n = " + whole(T.n) + ". j lands on " + (js.length > 12 ? "every number from 1 to " + whole(js[js.length - 1]) : js.join(", ")) + ". That is " + whole(js.length) + " jumps.");
+  }
+  function marks(){
+    if (landed === shown) return;
+    shown = landed;
+    const got = js.slice(0, landed), y = TOP + 84, dense = gap < 11 && js.length > 12;
+    parts.count.textContent = "Jumps: " + whole(landed);
+    parts.bar.setAttribute("d", dense && landed ? "M" + (x(js[0]) - 1) + " " + y + "H" + (x(got[landed - 1]) + 1) : "");
+    parts.marks.setAttribute("d", dense ? "" : got.map(j => "M" + x(j) + " " + y + "h.1").join(""));
+    let a = "", from = 0;
+    if (!dense) got.forEach(j => { const w = x(j) - x(from); if (w > 9) a += "M" + x(from) + " " + (y - 8) + "Q" + (x(from) + w / 2) + " " + (y - 8 - 2 * lift(w)) + " " + x(j) + " " + (y - 8); from = j; });
+    parts.arcs.setAttribute("d", a);
+    parts.names.innerHTML = names.filter(j => got.length && j <= got[landed - 1]).map(j => txt(x(j), TOP + 113, 13, whole(j), {a:"middle", w:600, c:P.text})).join("");
+  }
+  const lift = w => Math.min(26, 3 + w * .3);
+  function paint(){
+    let px = landed ? x(js[landed - 1]) : X0, up = 0, mode = "stand";
+    if (stage === "jump" && landed < js.length){
+      const f = clock / each() - landed, to = x(js[landed]), w = to - px;
+      up = lift(w) * 4 * f * (1 - f); px += w * f; mode = "go";
+    } else if (stage === "rest") mode = "win";
+    marks();
+    parts.man.setAttribute("transform", "translate(" + px.toFixed(2) + " " + (TOP + 87 - up).toFixed(2) + ")");
+    parts.man.setAttribute("opacity", stage === "wait" ? Math.min(1, clock / FADE).toFixed(2) : 1);
+    ATHLETES.runner.pose(parts.man, mode, phase);
+  }
+  function tick(t){
+    const dt = Math.min(34, t - then) / 1000;
+    then = t; clock += dt; phase += dt * 13;
+    if (stage === "wait" && clock >= WAIT){ stage = "jump"; clock = 0; }
+    else if (stage === "jump"){ landed = Math.min(js.length, Math.floor(clock / each())); if (landed === js.length){ stage = "rest"; if (T.onDone) T.onDone(T.n); } }
+    paint();
+    frame = stage === "rest" ? 0 : requestAnimationFrame(tick);
+  }
+  T.go = () => {
+    if (calm()){ stage = "rest"; landed = js.length; paint(); if (T.onDone) T.onDone(T.n); return; }
+    stage = "wait"; clock = 0; landed = 0; paint();
+    if (!frame){ then = performance.now(); frame = requestAnimationFrame(tick); }
+  };
+  T.set = n => { if (n === T.n) return; T.n = n; js = m.v(n); landed = 0; fresh(); T.go(); };
+  S.drawers.push(T.draw);
+  T.draw(); T.go();
+  return T;
+}
+function recap(S, lines){ S.scene.append(h("ul", "recap", lines.map(t => "<li>" + t + "</li>").join(""))); }
+const log2 = Math.log2;
+
+/* ==================================================================
+   THIS PAGE: races, ranking, Java
+   ================================================================== */
+const PAGE = "Which grows faster?";
+const F = {
+  hundred:{name:"100·n", color:"#FF9FD2", f:n => 100 * n},
+  n2:{name:"n²", color:"#FF7B5C", f:n => n * n},
+  nlog:{name:"n·log n", color:"#A6E3A1", f:n => n * log2(n)},
+  log2:{name:"(log n)²", color:"#FFD23F", f:n => log2(n) ** 2},
+  sqrt:{name:"√n", color:"#8FDCFF", f:n => Math.sqrt(n)}
+};
+
+const dot = c => '<span class="dot" style="background:' + c + '"></span>';
+
+/* One race: bet, slide n to the end, then (if the winner changes) find the place */
+function race(S, r){
+  const stadium = makeStadium(S, r.lanes || [r.a, r.b], n => ["JOB SIZE", "n = " + whole(n)], r.place, r);
+  let phase = "bet", bet = null;
+  const slider = makeSlider(S, r.values, r.first, n => stadium.set(n), rest);
+  slider.on(false);
+  stadium.set(r.first); stadium.run();
+  S.task(r.bet);
+  S.answers(r.opts.map(o => ({t:o.f ? '<span class="fn">' + dot(o.f.color) + o.t + "</span>" : o.t, on(){
+    bet = o; phase = "slide";
+    S.answers([]);
+    S.say(null, "Your bet: <b>" + o.t + "</b>.");
+    S.task("Slide n to the end and see who wins.", "do");
+    slider.on(true);
+  }})));
+  function rest(n, end){
+    if (phase === "slide" && end){
+      const tag = bet.ok ? "good" : "bad";
+      if (r.find){ phase = "find"; S.say(tag, r.result); S.task(r.find.task, "do"); }
+      else { phase = "over"; S.say(tag, r.result); S.finish(); if (r.after) r.after(); }
+    } else if (phase === "find"){
+      const hint = r.find.hint(n);
+      if (hint) S.say(null, hint);
+      else { phase = "over"; S.say("good", r.find.done); S.finish(); }
+    }
+  }
+}
+
+/* Ranking: tap the next runner, from fewest steps to most */
+const ORDER = [
+  {t:"(log n)²", color:"#FFD23F", right:"(log n)² comes first. It won race 3 when n was huge.",
+   why:{}},
+  {t:"√n", color:"#8FDCFF", right:"√n is second. It is the smallest power of n here.",
+   why:{0:"√n is short, but in race 3 somebody beat it when n was huge."}},
+  {t:"n", color:"#FFFFFF", right:"n is third. n·log n and n² are n times something more.",
+   why:{0:"for n = 1,000,000, √n is only 1,000. So plain n is not the shortest.", 1:"for n = 1,000,000, √n is only 1,000. Plain n is much longer."}},
+  {t:"n·log n", color:"#A6E3A1", right:"n·log n is fourth. n times a small log is less than n times n.",
+   why:{0:"n·log n is longer than plain n. Look for something shorter than n.", 1:"n·log n is longer than plain n. Look for something shorter than n.", 2:"n·log n is n times a log. Plain n is shorter."}},
+  {t:"n²", color:"#FF7B5C", right:"n² is fifth, so 2ⁿ is last. It doubles every time n grows by 1.",
+   why:{0:"n² is n times n. That is a long lane.", 1:"n² is n times n. That is a long lane.", 2:"n² is n times n. Plain n is shorter.", 3:"remember race 2. n·log n beat n² all the way."}},
+  {t:"2ⁿ", color:"#B9A5E8", why:{}}
+];
+const DOUBLES = "2ⁿ doubles every time n grows by 1. At n = 20 it is already over a million.";
+const TRAY = [4, 1, 5, 3, 0, 2];
+function ranking(S){
+  const el = h("div"), note = h("p", "under");
+  let placed = 0, wrong = 0;
+  S.scene.append(el);
+  function draw(){
+    const real = S.width(), k = real > 620 ? 1.3 : 1, W = real / k, H = 252, cw = Math.min(100, (W - 8) / 6), x0 = (W - 6 * cw) / 2;
+    const medal = ["#FFD23F", "#D5DCE4", "#E2A56B", "#FFFFFF", "#FFFFFF", "#FFFFFF"];
+    let s = '<svg role="img" aria-label="Podium. ' + (placed ? ORDER.slice(0, placed).map((o, i) => (i + 1) + ": " + o.t).join(", ") : "Still empty") + '" width="' + real + '" height="' + H * k + '" viewBox="0 0 ' + W + " " + H + '">' + crowdSvg(W, 66) + '<rect y="66" width="' + W + '" height="' + (H - 66) + '" style="fill:var(--grass)"/>';
+    for (let i = 0; i < 6; i++){
+      const hh = 108 - i * 11, y = H - 24 - hh, x = x0 + i * cw, on = i < placed;
+      s += '<rect x="' + (x + 2) + '" y="' + y + '" width="' + (cw - 4) + '" height="' + hh + '" rx="4" style="fill:' + (on ? medal[i] : "#CFE6D3") + ";stroke:var(--ink);stroke-width:2" + (on ? "" : ";stroke-dasharray:4 4") + '"/>';
+      s += txt(x + cw / 2, y + 40, 18, i + 1, {a:"middle", w:800});
+      if (on) s += txt(x + cw / 2, y + 19, cw < 54 ? 12.5 : 14, ORDER[i].t, {a:"middle"}) + '<g transform="translate(' + (x + cw / 2) + " " + (y - 1) + ')">' + runnerSvg(ORDER[i].color, i === 0 ? "win" : "stand") + "</g>";
+    }
+    s += txt(8, H - 7, 13, "← fewest steps") + txt(W - 8, H - 7, 13, "most steps →", {a:"end"});
+    el.innerHTML = s + "</svg>";
+  }
+  function next(){
+    draw();
+    if (placed === 5){
+      placed = 6; draw();
+      note.innerHTML = "<b>Watch out:</b> test only n = 64 and √n (8 steps) beats (log n)² (36 steps). One small test is not enough.";
+      S.scene.append(note);
+      return S.finish();
+    }
+    wrong = 0;
+    S.task(placed ? "n is huge. Who comes next?" : "n is huge. Who needs the fewest steps?");
+    S.answers(TRAY.filter(i => i >= placed).map(i => ({t:'<span class="fn">' + dot(ORDER[i].color) + ORDER[i].t + "</span>", on(){
+      if (i === placed){ S.say("good", ORDER[i].right); placed++; next(); }
+      else if (++wrong === 1) S.say("bad", i === 5 ? DOUBLES : ORDER[i].why[placed]);
+      else { S.say("how", ORDER[placed].right); placed++; next(); }
+    }})));
+  }
+  S.drawers.push(draw);
+  next();
+}
+
+/* Java: the inner loop moves the athlete. One round of the loop = one jump */
+const rounds = (ok, step) => n => { const out = []; for (let j = 1; ok(j, n); j = step(j)) out.push(j); return out; };
+const POWERS = k => Array.from({length:k}, (_, i) => 4 ** (i + 2));      // 16, 64, 256, ...
+const METHODS = {
+  A:{color:"#FFFFFF", loop:"for (int j = 1; j <= n; j++)", v:rounds((j, n) => j <= n, j => j + 1),
+     opts:[{t:"about √n", why:"for n = 4,096, √n is only 64. Look at the scoreboard."}, {t:"about n", ok:true}, {t:"about log n", why:"for a log, j has to double. Here j grows by 1."}],
+     right:"j lands on every number up to n. That makes n jumps."},
+  B:{color:"#FFB347", loop:"for (int j = 1; j * j <= n; j++)", v:rounds((j, n) => j * j <= n, j => j + 1),
+     opts:[{t:"about log n", why:"for a log, j has to double. Here j grows by 1."}, {t:"about n", why:"j stops long before the flag. Look at the scoreboard."}, {t:"about √n", ok:true}],
+     right:"j stops when j × j gets bigger than n. That is at √n, so √n jumps."},
+  C:{color:"#7FE0C8", loop:"for (int j = 1; j < n; j = j * 2)", v:rounds((j, n) => j < n, j => j * 2),
+     opts:[{t:"about log n", ok:true}, {t:"about √n", why:"for n = 4,096, √n is 64. Here j needs only 12 jumps."}, {t:"about n", why:"j jumps over most of the lane. Look at the scoreboard."}],
+     right:"j doubles until it reaches n. You can double only log n times, so log n jumps."}
+};
+const code = t => t.replace(/</g, "&lt;");
+function method(S, id){
+  const m = METHODS[id], values = POWERS(5);
+  let asked = false;
+  S.scene.append(h("pre", "code", '<span class="same">for (int i = 0; i &lt; n; i++)</span><span class="hot">  ' + code(m.loop) + '</span><span class="same">    work();</span>'));
+  const jumper = makeJumper(S, m, values[0]);
+  makeSlider(S, values, values[0], n => jumper.set(n), () => {});
+  jumper.onDone = n => {                   // the question comes when the athlete has finished the biggest n
+    if (asked || n !== values[4]) return;
+    asked = true;
+    S.ask({task:"n gets huge. How many jumps does j need?", opts:m.opts, right:m.right}, () => S.finish());
+  };
+  S.task("Watch j jump. Then slide n to the end.", "do");
+}
+const jumps = (id, name) => ({name, color:METHODS[id].color, f:n => id === "A" ? n : METHODS[id].v(n).length});
+const LA = jumps("A", "A: j++"), LB = jumps("B", "B: stops at √n"), LC = jumps("C", "C: j doubles");
+
+function theEnd(S){
+  const el = h("div");
+  S.scene.append(el);
+  const draw = () => {
+    const W = S.width(), H = 150, who = [["C", 60, "win"], ["B", 42, "stand"], ["A", 26, "stand"]];
+    let s = '<svg role="img" aria-label="Podium: C first, B second, A third" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '">' + PLACES.dusk.back(W, 70) + '<rect y="70" width="' + W + '" height="80" style="fill:#3B6350"/>';
+    who.forEach(([id, hh, mode], i) => {
+      const x = W / 2 + [0, -74, 74][i];
+      s += '<rect x="' + (x - 35) + '" y="' + (H - 8 - hh) + '" width="70" height="' + hh + '" rx="4" style="fill:' + ["#FFD23F", "#D5DCE4", "#E2A56B"][i] + ';stroke:var(--ink);stroke-width:2"/>' + txt(x, H - 15, 16, id, {a:"middle", w:800}) + '<g transform="translate(' + x + " " + (H - 9 - hh) + ')">' + runnerSvg(METHODS[id].color, mode) + "</g>";
+    });
+    el.innerHTML = s + "</svg>";
+  };
+  S.drawers.push(draw); draw();
+  S.strip.style.minHeight = "0";
+  recap(S, ["The start means nothing. I ask who wins when n is huge.", "Faster growth loses. A constant like 100 can't change that.", "Logs beat powers of n, and powers of n beat 2ⁿ.", "In code, I look at how the loop variable moves."]);
+  S.finish();
+}
+
+const SCREENS = [
+  {step:"1 of 5", title:"100·n against n²", place:"Race 1, on the track", bar:"#8C3A1C", steady:true,
+   rule:"100·n and n² are the steps of two algorithms for a job of size n. More steps = longer lane. <b>The shorter lane wins.</b>",
+   build:S => race(S, {place:"track", a:F.hundred, b:F.n2, values:sizes(1, 1e6), first:10,
+     bet:"At n = 10, n² wins. Who wins when n is huge?",
+     opts:[{t:"100·n", f:F.hundred, ok:true}, {t:"n²", f:F.n2}, {t:"They end level"}],
+     result:"100·n wins. At this n, n² needs 10,000 times as many steps.",
+     find:{task:"Go back. Find the n where both lanes are equally long.",
+       hint:n => n > 100 ? "n² is longer here. Make n smaller." : n < 100 ? "100·n is longer here. Make n bigger." : "",
+       done:"Level at n = 100. After that, the n² lane stays longer. We say: <b>n² grows faster</b>, so it loses. The 100 only matters at the start."}})},
+  {step:"2 of 5", title:"n² against n·log n", place:"Race 2, in the pool", bar:"#0B5F80", steady:true,
+   rule:"New here: <b>log n</b> = how many times you can halve n until you reach 1. For n = 1,000,000 that is only about 20.",
+   build:S => race(S, {place:"pool", a:F.n2, b:F.nlog, values:sizes(10, 1e6), first:10,
+     bet:"At n = 10, n·log n wins. Who wins when n is huge?",
+     opts:[{t:"n²", f:F.n2}, {t:"They end level"}, {t:"n·log n", f:F.nlog, ok:true}],
+     result:"n·log n wins all the way. At the end it is n × 20 against n × 1,000,000. So <b>n² grows faster</b>."})},
+  {step:"3 of 5", title:"(log n)² against √n", place:"Race 3, long night ride", bar:"#2C2A66", steady:true,
+   rule:"New here: a very long race, up to <b>n = 1 billion</b>. (log n)² means log n × log n.",
+   build:S => race(S, {place:"night", a:F.log2, b:F.sqrt, values:sizes(10, 1e9), first:10,
+     bet:"At n = 10, √n wins. Who wins when n is huge?",
+     opts:[{t:"√n", f:F.sqrt}, {t:"(log n)²", f:F.log2, ok:true}, {t:"They end level"}],
+     result:"(log n)² wins. At this n, √n needs about 35 times as many steps.",
+     find:{task:"Go back. Find the first n where (log n)² wins.",
+       hint:n => n > 1e5 ? "(log n)² wins here. But is there a smaller n?" : n < 1e5 ? "√n still wins here. Make n bigger." : "",
+       done:"At n = 50,000, √n still won. From 100,000 on, (log n)² wins for good. So <b>√n grows faster</b>, and small n can fool you."}})},
+  {step:"4 of 5", title:"The podium",
+   rule:'When n is huge: <span class="chip">logs</span> beat <span class="chip">powers of n</span> and those beat <span class="chip">2ⁿ</span>. The powers here are √n, n and n².',
+   build:ranking},
+  {step:"5 of 5", place:"Java, Method A", title:"A loop moves the athlete", bar:"#7A3B57", steady:true,
+   rule:'The loop <span class="codechip">for (int j …)</span> moves the athlete. Each time it runs, <b>j makes one jump</b>.', build:S => method(S, "A")},
+  {step:"5 of 5", place:"Java, Method B", title:"Same jumps, earlier stop", bar:"#7A3B57", steady:true,
+   rule:"New here: the loop only runs while <b>j × j</b> is not bigger than n.", build:S => method(S, "B")},
+  {step:"5 of 5", place:"Java, Method C", title:"Bigger and bigger jumps", bar:"#7A3B57", steady:true,
+   rule:"New here: <b>j = j * 2</b>. After each jump, j is twice as big.", build:S => method(S, "C")},
+  {step:"5 of 5", place:"Java, the final", title:"A against B against C", bar:"#7A3B57", steady:true,
+   rule:"Now: length of a lane = <b>number of jumps</b>.",
+   build:S => race(S, {place:"dusk", lanes:[LA, LB, LC], word:"jumps", cut:true, values:POWERS(9), first:16,
+     bet:"At n = 16, B and C are level. Who wins when n is huge?",
+     opts:[{t:"A", f:LA}, {t:"B", f:LB}, {t:"C", f:LC, ok:true}],
+     result:"Method C wins. The first line, the loop with i, repeats this n times in every method. So the winner stays the same."})},
+  {step:"5 of 5", place:"The end", title:"What you can say now", bar:"#7A3B57", last:"All done! Next page: How do we prove it?", build:theEnd}
+];
+start();
+</script>
+</body>
+</html>
