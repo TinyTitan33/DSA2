@@ -20,7 +20,8 @@ body[data-app="report"]{--page:#cfeee6;--brand:#0a665c;--f:#f6fffb;--ftext:#1d17
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:background-color .4s}
 h1,h2,.big,button,.it,#count{font-family:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif;font-weight:800}
-#app{max-width:820px;margin:0 auto;padding:10px 10px 16px;display:flex;flex-direction:column;gap:12px}
+#mark{position:absolute;top:0;left:0;width:1px;pointer-events:none;visibility:hidden}
+#app{position:relative;max-width:820px;margin:0 auto;padding:10px 10px 16px;display:flex;flex-direction:column;gap:12px}
 #bar{order:1} #strip{order:2} #diagram{order:3} #nav{order:4}
 #bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
 h1{font-size:20px;line-height:1.15;margin:0;color:var(--title)}
@@ -140,7 +141,7 @@ body[data-app="music"] #next.ready{background:var(--brand);color:#000}
     <div id="result" hidden></div>
   </section>
   <nav id="nav" aria-label="Steps"><button id="back" type="button">Back</button><button id="next" type="button">Next</button></nav>
-</main>
+<div id="mark" aria-hidden="true"></div></main>
 <script>
 "use strict";
 const $=id=>document.getElementById(id), app=$("app");
@@ -529,7 +530,15 @@ const SIZES=[10,100,1000,10000,100000,1000000];
 const LAST=CASES.length+1;                    // step 0: introduction, 1–5: cases, LAST: recap
 
 /* ---------- the task strip ---------- */
-function reveal(){const r=$("strip").getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)$("strip").scrollIntoView({block:"start",behavior:calm.matches?"auto":"smooth"})}
+/* Inside a Moodle page the outer page scrolls too, and its fixed top bar would cover our title.
+   Centring a tall invisible marker puts the title about 100px below the top of the screen instead. */
+const FRAMED=window.self!==window.top;let stripSeen=1;
+if(FRAMED&&"IntersectionObserver" in window)new IntersectionObserver(e=>{stripSeen=e[e.length-1].intersectionRatio},{threshold:[0,.25,.5,.75,.9,1]}).observe($("strip"));
+function toTop(){
+  if(!FRAMED){app.scrollIntoView({block:"start"});return}
+  $("mark").style.height=Math.max(80,Math.min(app.offsetHeight,window.outerHeight-320))+"px";
+  $("mark").scrollIntoView({block:"center"})}
+function reveal(){if(FRAMED){if(stripSeen<.9)toTop();return}const r=$("strip").getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)$("strip").scrollIntoView({block:"start",behavior:calm.matches?"auto":"smooth"})}
 function setTask(lead,text){$("task").textContent=lead?`${lead} ${text}`:text.replace(/^[a-z]/,x=>x.toUpperCase())}
 function setFeedback(kind,text){
   const f=$("feedback"),tag={good:"Right!",hint:"Try again:",how:"Here’s how:"}[kind];
@@ -613,7 +622,7 @@ async function play(){
     done[step]=true;results(c,g);nav(true);setTask("Step done:","press Next.");reveal();
   }catch(e){if(e!==CANCEL)throw e}
 }
-function go(n){step=n;play();$("task").focus({preventScroll:true});app.scrollIntoView({block:"start"})}
+function go(n){step=n;play();$("task").focus({preventScroll:true});toTop()}
 $("back").onclick=()=>go(step-1);
 $("next").onclick=()=>go(step+1);
 $("restart").onclick=()=>play();
