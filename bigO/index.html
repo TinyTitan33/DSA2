@@ -524,7 +524,7 @@ const S = (() => {
     if (st.low !== null) add("low", st.algo ? `Lowest ${st.lowTo}n` : "Lowest price", [`${st.lowTo} per km`], st.low * n);
     add("cab", st.algo ? `T(n) = ${st.a}n + ${st.b}` : st.name, [`${st.b} to start`, `+ ${st.a} per km`], st.a * n + st.b, "yellow");
     if (st.two) add("other", "City Cab", ["3 per km"], city(n), "white");
-    if (st.cap !== null) add("cap", st.algo ? `Cap ${st.capTo}n` : "Price cap", [`${st.capTo} per km`], st.cap * n);
+    if (st.cap !== null) add("cap", st.algo ? `Limit ${st.capTo}n` : "Price limit", [`${st.capTo} per km`], st.cap * n);
     const room = hostWidth();
     $("meters").className = (box.length > 2 && room < 560 ? "three " : "") + (room < 480 ? "narrow " : "") + (room < 330 ? "tiny" : "");
     $("meters").replaceChildren(...box);
@@ -563,7 +563,7 @@ const S = (() => {
     };
     if (low !== null) rope(L, MAXN * st.lowGrow, st.algo ? `${st.lowTo}n` : "lowest", "var(--low)");
     if (st.two) rope(city, st.seen, "City", "var(--city)");
-    if (cap !== null) rope(C, MAXN * st.capGrow, st.algo ? `cap ${st.capTo}n` : "cap", "var(--cap)");
+    if (cap !== null) rope(C, MAXN * st.capGrow, st.algo ? `limit ${st.capTo}n` : "limit", "var(--cap)");
     if (!st.hidden) rope(T, st.two ? st.seen : MAXN, st.algo ? "T(n)" : "Meter", "var(--ink)", "var(--mark)");
     /* red: rides where the price is below the lowest price */
     if (low !== null && low > a && st.lowGrow === 1) { const x = b / (low - a); if (x < MAXN) art.append(svg("path", { d: seg(T, x, MAXN), stroke: "var(--crash)", "stroke-width": 5, fill: "none" })); }
@@ -607,7 +607,7 @@ const S = (() => {
 
     if (st.hidden) return `A graph of the price for each distance. The ride is ${n} km. The prices are still hidden.`;
     return `Distance ${Math.round(n)}. Price ${Math.round(T(n))}.` + (st.two ? ` City Cab costs ${Math.round(city(n))}.` : "")
-      + (cap !== null ? ` The cap there is ${Math.round(C(n))}.` : "") + (low !== null ? ` The lowest price there is ${Math.round(L(n))}.` : "");
+      + (cap !== null ? ` The limit there is ${Math.round(C(n))}.` : "") + (low !== null ? ` The lowest price there is ${Math.round(L(n))}.` : "");
   }
 
   function draw() {
@@ -664,8 +664,8 @@ const km = n => `${n} km`;
 
 const STEPS = [
   { title: "Two taxis", go: stepTaxis },
-  { title: "The price cap", go: stepCap },
-  { title: "A cap that’s too low", go: stepTooLow },
+  { title: "The price limit", go: stepCap },
+  { title: "A limit that’s too low", go: stepTooLow },
   { title: "Add a lowest price", go: stepLowest },
   { title: "A new taxi", go: stepNew }
 ];
@@ -694,25 +694,25 @@ async function stepTaxis() {
 }
 
 async function stepCap() {
-  rule("Price cap: the most a ride may cost");
+  rule("Price limit: the most a ride may cost");
   S.scene({ n: 3 });
-  feedback("plain", "New city rule: a ride may cost at most 3 per km. This limit is the price cap.");
-  task("Watch: the cap appears …", "calm");
+  feedback("plain", "New city rule: a ride may cost at most 3 per km. This is the price limit.");
+  task("Watch: the limit appears …", "calm");
   await S.cap(3);
   S.set({ gap: "cap" });
   slider({ label: "Distance", values: range(1, 25), start: 3, show: km, onMove: n => S.drive(n) });
-  let r = await ask("Drag the distance. From how many km on is Meter Cab’s price no longer over the cap?", "12 km",
-    [["5 km", `At 5 km the price is ${meter(5)}, but the cap is only ${city(5)}.`], ["10 km", `At 10 km the price is ${meter(10)} and the cap ${city(10)}. Still 2 over.`]]);
+  let r = await ask("Drag the distance. From how many km on is Meter Cab’s price no longer over the limit?", "12 km",
+    [["5 km", `At 5 km the price is ${meter(5)}, but the limit is only ${city(5)}.`], ["10 km", `At 10 km the price is ${meter(10)} and the limit ${city(10)}. Still 2 over.`]]);
   $("extra").replaceChildren();
-  feedback(r, "At 12 km both are 36. On longer rides the cap rises faster than the price.");
+  feedback(r, "At 12 km both are 36. On longer rides the limit rises faster than the price.");
   task("Watch a longer ride …", "calm");
   await S.drive(12, 600);
   await S.holds(12);
   await S.drive(22, 1300);
-  r = await ask("The city raises the cap to 4 per km. When does the price stop being over the cap now?", "Before 12 km",
-    [["After 12 km", "A higher cap allows a higher price, so shorter rides are fine too."], ["Still at 12 km", `At 12 km the new cap is ${4 * 12} and the price only ${meter(12)}. That is already well under the cap.`]]);
-  feedback(r, "It stops at 6 km now: there the price and the cap are both 24.");
-  task("Watch the cap move up …", "calm");
+  r = await ask("The city raises the limit to 4 per km. When does the price stop being over the limit now?", "Before 12 km",
+    [["After 12 km", "A higher limit allows a higher price, so shorter rides are fine too."], ["Still at 12 km", `At 12 km the new limit is ${4 * 12} and the price only ${meter(12)}. That is already well under the limit.`]]);
+  feedback(r, "It stops at 6 km now: there the price and the limit are both 24.");
+  task("Watch the limit move up …", "calm");
   await S.cap(4);
   await S.holds(6);
   await S.drive(6);
@@ -722,7 +722,7 @@ async function stepCap() {
   r = await ask("Think of T(n) as the steps of an algorithm. What does the “12 to start” stand for?", "Work done once",
     [["Work for every item", "That is the 2 per km: it is added again and again as n grows."], ["The input size", "The input size is the distance n. The 12 is the same for every n."]]);
   feedback(r, "12 steps once, for example before a loop. Then 2 steps for every item.");
-  card("From taxi to algorithm", pairs(["Distance in km", "input size n"], ["Price of the ride", "number of steps T(n)"], ["12 to start", "work done once"], ["2 per km", "work for every item"], ["Cap: 4 per km", "c · n with c = 4"], ["From 6 km on", "n₀ = 6"]));
+  card("From taxi to algorithm", pairs(["Distance in km", "input size n"], ["Price of the ride", "number of steps T(n)"], ["12 to start", "work done once"], ["2 per km", "work for every item"], ["Limit: 4 per km", "c · n with c = 4"], ["From 6 km on", "n₀ = 6"]));
   finish("From n₀ = 6 on, T(n) never goes above 4n. We write T(n) = O(n).");
 }
 function pairs(...rows) {
@@ -732,22 +732,22 @@ function pairs(...rows) {
 async function stepTooLow() {
   rule("O(n): T(n) ≤ c · n from some n₀ on");
   S.scene({ algo: true, n: 5 });
-  feedback("plain", "Now the city lowers the cap to only 2 per km.");
-  const g = await guess("Will Meter Cab’s price ever be as low as the cap?", ["Yes, on long rides", "Yes, on short rides", "No, never"]);
+  feedback("plain", "Now the city lowers the limit to only 2 per km.");
+  const g = await guess("Will Meter Cab’s price ever be as low as the limit?", ["Yes, on long rides", "Yes, on short rides", "No, never"]);
   feedback("plain", `Your guess: ${lower(g)}. Let’s check.`);
   freeHeight();
-  task("Watch: the cap appears …", "calm");
+  task("Watch: the limit appears …", "calm");
   await S.cap(2);
   S.set({ gap: "cap" });
   const s = slider({ label: "Distance n", values: range(1, 25), start: 5, show: km, onMove: n => S.drive(n) });
   task("Drag the distance to 25 km. Watch the red bar.");
   await s.reach(25);
   feedback("plain", `${g.startsWith("No") ? "You guessed it: it never is" : "It never is"}. The price is 12 over on every ride.`);
-  const r = await ask("You ride n = 1,000,000 km. How much is the price over the cap?", "12",
-    [["0", "Take the cap away from the price: 2n + 12 − 2n. What is left?"], ["2,000,000", "That is the cap itself. How much more than that does the ride cost?"], ["12,000,000", "The 12 is paid once per ride, not once per km."]]);
+  const r = await ask("You ride n = 1,000,000 km. How much is the price over the limit?", "12",
+    [["0", "Take the limit away from the price: 2n + 12 − 2n. What is left?"], ["2,000,000", "That is the limit itself. How much more than that does the ride cost?"], ["12,000,000", "The 12 is paid once per ride, not once per km."]]);
   $("extra").replaceChildren();
   feedback(r, "2n + 12 − 2n = 12, for every n. The start fee never goes away.");
-  finish("T(n) is always over 2n. But the caps 3n and 4n worked, and one cap that works is enough for O(n).");
+  finish("T(n) is always over 2n. But the limits 3n and 4n worked, and one limit that works is enough for O(n).");
 }
 
 async function stepLowest() {
@@ -759,16 +759,16 @@ async function stepLowest() {
     [["1 per km", "No ride costs less than 1 per km, but the lowest price can go higher."], ["3 per km", "Look at the red part: after 12 km the taxi costs less than 3 per km."]]);
   $("extra").replaceChildren();
   feedback(r, "The price is always 12 above 2n. We write T(n) = Ω(n).");
-  task("Watch: the cap 3n comes back …", "calm");
+  task("Watch: the limit 3n comes back …", "calm");
   await S.low(2);
   S.set({ gap: "" });
   await S.cap(3);
   await S.holds(12);
   await S.band();
-  rule("Θ: cap and lowest price, same shape");
+  rule("Θ: limit and lowest price, same shape");
   r = await ask("All three are true for our taxi. Which one tells us the most about T(n)?", "T(n) = Θ(n)",
-    [["T(n) = O(n²)", "True, but that cap is far too high. It doesn’t say how close the price comes."], ["T(n) = Ω(1)", "True, but it only says that there is at least some work."]]);
-  feedback(r, "Θ(n) gives a cap and a lowest price, and both grow like n.");
+    [["T(n) = O(n²)", "True, but that limit is far too high. It doesn’t say how close the price comes."], ["T(n) = Ω(1)", "True, but it only says that there is at least some work."]]);
+  feedback(r, "Θ(n) gives a limit and a lowest price, and both grow like n.");
   card("In Java",
     h("pre", "", "int total = 0;\nfor (int x : a)            // n steps\n  total += x;\n\nint pairs = 0;\nfor (int x : a)            // n × n steps\n  for (int y : a)\n    if (x == y) pairs++;"),
     para("Together about ", bold("n² + n"), " steps. The bigger part decides: ", bold("Θ(n²)"), "."));
@@ -778,18 +778,18 @@ async function stepLowest() {
 async function stepNew() {
   rule("Show that T(n) = 3n + 8 is O(n)");
   S.scene({ algo: true, a: 3, b: 8, n: 2 });
-  blanks("T(n) ≤", [null, "cap", true], "from n =", [null, "n₀"]);
+  blanks("T(n) ≤", [null, "limit", true], "from n =", [null, "n₀"]);
   feedback("plain", "A new taxi: 8 to start, then 3 per km. Fill in the two blanks under the graph.");
-  let r = await ask("First blank: which cap is higher than the price on all long rides?", "4n",
-    [["3n", "The start fee never goes away, so the price is always 8 over this cap."], ["2n", "The taxi takes 3 per km, so its price gets further and further over this cap."]]);
-  blanks("T(n) ≤", ["4n", "cap"], "from n =", [null, "n₀", true]);
+  let r = await ask("First blank: which limit is higher than the price on all long rides?", "4n",
+    [["3n", "The start fee never goes away, so the price is always 8 over this limit."], ["2n", "The taxi takes 3 per km, so its price gets further and further over this limit."]]);
+  blanks("T(n) ≤", ["4n", "limit"], "from n =", [null, "n₀", true]);
   feedback(r, "4n rises faster than 3n + 8, so on long rides it is always higher.");
-  task("Watch: the cap appears …", "calm");
+  task("Watch: the limit appears …", "calm");
   await S.cap(4);
-  r = await ask("Second blank: from which n on is the price no longer over the cap?", "8",
-    [["4", `At n = 4 the price is ${fresh(4)} and the cap only ${4 * 4}.`], ["6", `At n = 6 the price is ${fresh(6)} and the cap only ${4 * 6}.`]]);
-  blanks("T(n) ≤", ["4n", "cap"], "from n =", ["8", "n₀"]);
-  feedback(r, "At n = 8 both are 32. From there on the cap rises faster.");
+  r = await ask("Second blank: from which n on is the price no longer over the limit?", "8",
+    [["4", `At n = 4 the price is ${fresh(4)} and the limit only ${4 * 4}.`], ["6", `At n = 6 the price is ${fresh(6)} and the limit only ${4 * 6}.`]]);
+  blanks("T(n) ≤", ["4n", "limit"], "from n =", ["8", "n₀"]);
+  feedback(r, "At n = 8 both are 32. From there on the limit rises faster.");
   task("Watch the taxi drive on …", "calm");
   S.set({ gap: "cap" });
   await S.drive(8);
