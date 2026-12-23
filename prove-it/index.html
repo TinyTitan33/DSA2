@@ -5,1913 +5,941 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>Prove it</title>
+<meta name="claude:search" content="Interactive lesson about proving big-O. In five short steps at a taxi stand, a student chooses the constant c, proves an upper limit and a lowest price line by line on a taxi receipt, shows that no limit c times the square root of n exists, and then proves one alone. Also: O, Omega and Theta proofs, finding c and n0, proof by contradiction, asymptotic notation.">
 <style>
 :root{
   color-scheme:light;
-  --bg:#25272C;
-  --on-bg:#E4E1D6;
-  --panel:#FFFDF5;
-  --ink:#1E2024;
-  --muted:#5B5E66;
-  --sign:#FFD21F;
-  --on-sign:#1E2024;
-  --line:#6B5200;
-  --accent:#C62F2A;
-  --mark:#FFD21F;
-  --pale:#FFF1B8;
-  --pin:#FFD21F;
-  --on-pin:#1E2024;
-  --stamp:#565A63;
-  --hair:#DDD6C0;
-  --good:#1C6B3F;
-  --good-bg:#DFF0E3;
-  --bad:#B3261E;
-  --bad-bg:#FBE1DC;
-  --how:#4A4F9A;
-  --low:#3F46A8;
-  --soft:#ECE9E0;
-  --band:#DCE3F1;
-  --how-bg:#E6E7F6;
-  --glow:rgba(28,107,63,.32);
-  --edge:repeating-conic-gradient(#1E2024 0 25%,#FFD21F 0 50%) 0 0/12px 12px;
-  /* colours for the picture */
-  --sky:#DCE8EE;
-  --hill:#A9BC8E;
-  --road:#3A3D44;
-  --road2:#8A6A00;
-  --roof:#8D929B;
-  --floor:#2F7F99;
-  --crash:#C62F2A;
-  --paper:#FFFFFF;
-  --body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  --title:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
-  --code:ui-monospace,"Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --ink:#17263C; --muted:#4C5B70; --bg:#E6EFE4; --panel:#FFFFFF; --line:#C9D4DE;
+  --action:#1D4482; --on:#FFFFFF;
+  --sky:#CFE8F5; --stand:#8B9BB0; --grass:#5DB071; --grass2:#53A567; --clay:#C9603A; --chalk:#FFFFFF;
+  --r1:#FFD23F; --r2:#8FDCFF; --gold:#FFD23F; --board:#17263C;
+  --good:#1F7340; --bad:#A33A12; --how:#5B3E96;
 }
 *{box-sizing:border-box}
 [hidden]{display:none !important}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.4 var(--body)}
-h1,h2,h3,p,pre,ul,ol{margin:0;padding:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+p,h1,ul{margin:0}
 button,input{font:inherit;color:inherit;margin:0}
 button{cursor:pointer;touch-action:manipulation}
-:focus-visible{outline:3px solid var(--mark);outline-offset:2px;box-shadow:0 0 0 2px var(--ink)}
+:focus-visible{outline:3px solid #E08A00;outline-offset:2px}
+.strip:focus{outline:none}
+svg text{font-family:inherit}
+svg{display:block}
 
-#app{width:100%;max-width:760px;margin:0 auto;padding:8px;display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
-.edge{height:8px;background:var(--edge)}
-.top{display:flex;align-items:center;gap:10px;color:#fff;padding:2px 2px 0}
-.top>div{flex:1;min-width:0}
-.pin{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--pin);color:var(--on-pin);border:3px solid #fff;font:700 18px/1 var(--title)}
-.top .where{font-size:13px;color:var(--on-bg);font-weight:600}
-.top h1{font:700 22px/1.15 var(--title)}
-.btn{min-height:44px;min-width:44px;padding:8px 14px;border:2px solid var(--ink);border-radius:8px;background:var(--panel);font-weight:600;line-height:1.2}
-.btn.small{font-size:14px;padding:6px 10px;color:var(--ink);border-color:#fff;flex:none}
+#app{max-width:860px;margin:0 auto;background:var(--panel);min-height:100vh;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--bar,var(--ink));color:var(--on);transition:background .35s}
+.bar>div{flex:1;min-width:0}
+.bar small{display:block;font-size:13px;color:#E4ECF6}
+.bar h1{font-size:18px;line-height:1.2}
+.restart{flex:none;min-height:44px;padding:4px 12px;border:1px solid rgba(255,255,255,.6);border-radius:8px;background:transparent;color:var(--on);font-size:14px}
+#screens{flex:1}
 
-.strip{background:var(--panel);border-radius:10px;overflow:hidden;padding:0 12px 10px;display:flex;flex-direction:column;gap:8px}
-.strip .edge{margin:0 -12px 2px;flex:none}
-/* the rule hangs on the wall as an enamel sign */
-.sign{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 -12px 0;padding:9px 12px;background:var(--sign);color:var(--on-sign);
-  font:700 18px/1.2 var(--title);text-align:center;box-shadow:inset 0 0 0 3px var(--sign),inset 0 0 0 4.5px var(--on-sign)}
-.sign svg{flex:none}
-.say{display:flex;flex-direction:column;gap:8px}
-#feedback.good,#feedback.how,#feedback.bad{border-radius:6px;padding:6px 10px}
-#feedback.good{background:var(--good-bg)} #feedback.how{background:var(--how-bg)} #feedback.bad{background:var(--bad-bg)}
-.tag{font-weight:700}
-.good .tag{color:var(--good)} .bad .tag{color:var(--bad)} .how .tag{color:var(--how)}
-#big{font:700 21px/1.3 var(--code);text-align:center;white-space:pre-line}
-#task{font-size:19px;line-height:1.28;font-weight:700}
-#task.calm{font-weight:600;color:var(--muted)}
-#task.end{background:#fff;border:1.5px solid var(--hair);border-left:6px solid var(--ink);border-radius:6px;padding:8px 12px;white-space:pre-line}
-#task:focus{outline:none}
-.answers{display:flex;flex-wrap:wrap;gap:8px}
-.answers:empty{display:none}
-.answers .btn{flex:0 1 auto;border-color:var(--line);text-align:left}
-.answers .btn.num{min-width:64px;text-align:center}
-.answers .btn.no{border-color:var(--bad);background:var(--bad-bg);color:var(--bad);text-decoration:line-through;cursor:default}
+.strip{padding:12px 14px;min-height:150px}
+.strip>*+*{margin-top:8px}
+.fb{border-radius:0}
+.tag{display:inline-block;color:var(--on);font-weight:700;font-size:14px;border-radius:6px;padding:1px 8px;margin-right:6px}
+.tag.good{background:var(--good)} .tag.bad{background:var(--bad)} .tag.how{background:var(--how)}
+.rule{color:#33435A}
+/* the card holds the one thing to do now. Its colour tells what kind of thing it is */
+.card{border-radius:12px;padding:10px 12px;border-left:7px solid;box-shadow:0 1px 4px rgba(23,38,60,.18)}
+.card.q{background:#FFE9A6;border-color:#E39A00}
+.card.do{background:#DCE9FF;border-color:#3D74D6}
+.card.done{background:#D6F0DC;border-color:var(--good)}
+.cardtop{display:flex;align-items:center;gap:10px}
+.icon{flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--on);font-size:21px;font-weight:800;line-height:1}
+.q .icon{background:#A85D00} .do .icon{background:#2B5DB8} .done .icon{background:var(--good)}
+.task{font-size:19px;line-height:1.25;font-weight:750}
+.card .answers{margin-top:10px}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #fff;margin-right:6px;vertical-align:-2px}
+.answers button{white-space:normal}
+.dot+span,.fn{white-space:nowrap}
+@media (max-width:350px){.dot{width:11px;height:11px;margin-right:4px;vertical-align:-1px}}
+@keyframes pop{0%{opacity:0;transform:translateY(10px) scale(.98)}60%{opacity:1;transform:translateY(-2px) scale(1.01)}100%{transform:none}}
+.card.pop{animation:pop .38s ease-out}
+@keyframes enter{from{opacity:0}to{opacity:1}}
+.scene{animation:enter .35s ease-out}
+.answers{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.answers.one{grid-template-columns:minmax(0,1fr)}
+.answers button{min-height:48px;padding:6px 6px;border:0;border-radius:10px;background:var(--action);color:var(--on);font-weight:600;line-height:1.2}
+.chip{display:inline-block;background:#E3EAF4;border-radius:6px;padding:0 7px;font-weight:700;white-space:nowrap}
+.nw{white-space:nowrap}
 
-.figure{background:var(--panel);border-radius:10px;overflow:hidden}
-#host{width:100%}
-#host svg{display:block}
-#host text{font-family:var(--body);font-weight:700;fill:var(--ink);text-anchor:middle;pointer-events:none;user-select:none;-webkit-user-select:none}
-.move{transition:transform .7s ease}
-.still .move{transition:none}
-.hit{cursor:pointer}
-.hit:focus-visible{outline:3px solid var(--line);outline-offset:1px}
-.fresh{animation:appear .5s ease}
-.press{animation:press .45s ease-out;transform-box:fill-box;transform-origin:center}
-@keyframes press{0%{transform:scale(2.2) rotate(-25deg);opacity:0}60%{transform:scale(.9);opacity:1}100%{transform:none}}
-@keyframes appear{from{opacity:0}to{opacity:1}}
-.legend{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:center;font-size:13px;padding:7px 4px 8px}
-.legend:empty{display:none}
-#extra:not(:empty){padding-bottom:10px}
-.legend span{display:inline-flex;align-items:center;gap:6px}
+.slider{padding:10px 14px 12px}
+.slider p{text-align:center}
+.srow{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:10px;align-items:center}
+.srow button{height:44px;border:2px solid var(--action);border-radius:10px;background:var(--panel);color:var(--action);font-size:24px;font-weight:700;line-height:1;padding:0}
+.srow input{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;cursor:pointer;touch-action:pan-y}
+.srow input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--line)}
+.srow input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:var(--action);border:3px solid var(--on);box-shadow:0 0 0 2px var(--action)}
+.srow input::-moz-range-track{height:8px;border-radius:4px;background:var(--line)}
+.srow input::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--action);border:3px solid var(--on);box-shadow:0 0 0 2px var(--action)}
+.slider.off{opacity:.4}
+.slider.off *{cursor:default}
 
-.slide{padding:6px 12px 0}
-.slide .row{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center}
-.slide .step{width:44px;height:44px;border:2px solid var(--ink);border-radius:8px;background:var(--panel);font-size:22px;font-weight:700;line-height:1;padding:0}
-.slide .step:disabled{opacity:.4;cursor:default}
-.slide label{display:block;font-weight:600;text-align:center}
-.slide input{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;background:transparent;cursor:pointer;touch-action:pan-y}
-.slide input::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:var(--soft);border:2px solid var(--muted)}
-.slide input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-12px;border-radius:50%;background:var(--line);border:2px solid var(--ink)}
-.slide input::-moz-range-track{height:6px;border-radius:5px;background:var(--soft);border:2px solid var(--muted)}
-.slide input::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--line);border:2px solid var(--ink)}
-.sum{display:flex;justify-content:center;align-items:flex-end;gap:8px;text-align:center;margin-top:8px;font-variant-numeric:tabular-nums}
-.sum b{display:block;font-size:17px}
-.sum small{display:block;font-size:14px;line-height:1.2;color:var(--muted)}
-.sum i{font-style:normal;font-weight:700;align-self:center}
-.sum .blank b{border:2px dashed var(--muted);border-radius:6px;min-width:56px;padding:2px 8px;color:var(--muted)}
-.sum .now b{border:3px solid var(--ink);background:var(--soft);color:var(--ink)}
+.nav{position:sticky;bottom:0;z-index:5;display:flex;justify-content:space-between;gap:10px;padding:8px 12px;background:var(--panel);border-top:1px solid var(--line)}
+.nav button{min-height:46px;min-width:110px;border-radius:10px;font-weight:700;border:2px solid var(--line);background:var(--panel);color:var(--ink)}
+.nav button:disabled{color:#5F6E82;background:#EEF1F5;border-color:#EEF1F5;cursor:default}
+.nav .next.ready{background:var(--action);border-color:var(--action);color:var(--on)}
 
-.card{background:var(--panel);border-top:8px solid var(--mark);border-radius:10px;padding:10px 12px;display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
-.card h3{font:700 18px/1.2 var(--title)}
-.card pre{font:13px/1.5 var(--code);background:var(--panel);border:1px solid var(--hair);border-radius:6px;padding:8px;overflow-x:auto}
+.recap{list-style:none;padding:14px;display:grid;gap:10px}
+.recap li{border-left:5px solid var(--gold);padding-left:12px;font-size:17px}
+.under{padding:12px 14px}
+
+@keyframes cheer{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.cheer .row{animation:cheer .35s ease-in-out 4}
+.cheer .row:nth-child(even){animation-delay:.12s}
+@media (prefers-reduced-motion:reduce){.cheer .row,.card.pop,.scene{animation:none}.bar{transition:none}}
+
+/* short, wide windows (a phone on its side): text left, picture right */
+#app.low .screen{display:grid;grid-template-columns:minmax(0,44fr) minmax(0,56fr);align-items:start}
+#app.low{max-width:1000px}
+#app.low .strip{position:sticky;top:0;padding:8px 10px;min-height:0;font-size:15px}
+#app.low .task{font-size:16.5px}
+#app.low .card{padding:7px 9px}
+#app.low .icon{width:28px;height:28px;font-size:17px}
+#app.low .card .answers{margin-top:7px}
+#app.low .strip>*+*{margin-top:6px}
+#app.low .bar{padding:3px 10px}
+#app.low .nav{padding:4px 10px}
+#app.low .nav button,#app.low .restart{min-height:44px}
+#app.low .slider{padding:4px 10px}
+#app.low .answers button{min-height:44px}
+@media (max-width:350px){.answers button{font-size:15px}.strip{padding:10px}}
+@media (max-width:359px){.restart span{display:none}.bar{padding:6px 10px}.bar small{font-size:12px;white-space:nowrap}.bar h1{font-size:16.5px}}
+#app.low .stad+.slider p{display:none}
+#app.low .sb{padding:4px 12px}
 
 
-.nav{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.nav .btn{min-width:96px;min-height:48px;border-color:#fff}
-.stamps{display:flex;gap:3px}
-#next[hidden]{display:block !important;visibility:hidden}
-#next:disabled,#back:disabled{opacity:.45;cursor:default}
-#next.ready{background:var(--good);border-color:var(--good);color:#fff;animation:pulse 1.6s ease-in-out infinite}
-@keyframes pulse{50%{box-shadow:0 0 0 6px var(--glow)}}
-
-@media (max-width:374px){
-  body{font-size:15px;line-height:1.32}
-  .top h1{font-size:17px}
-  .btn.small{font-size:13px;padding:6px 8px}
-  .strip{padding:0 10px 8px;gap:6px}
-  .strip .edge{margin:0 -10px 0;height:6px}
-  .pin{width:32px;height:32px}
-  .nav .btn{min-width:88px}
-  .say{gap:6px} .sign{margin:0 -10px 0;font-size:16px;padding:8px} #task{font-size:17px} #big{font-size:18px}
-  .answers{gap:6px} .answers .btn{padding:6px 10px}
-  .answers .btn.num{min-width:50px}
-  .card pre{font-size:12px}
+/* ---------- bakery colours and parts (override the shared frame above) ---------- */
+:root{
+  --ink:#3B2012; --muted:#6F5341; --bg:#E9CFA6; --panel:#FFF9EE; --line:#E0C8A4; --action:#8A3A1C; --gold:#F6BE5A;
+  --good:#3F6B1A; --bad:#A32A2A; --how:#2F5F73;
+  --wall:#FCE7C6; --shelf:#8A5A35; --crust:#D9974A; --crustDark:#8F5521; --oven:#A84E31; --paper:#FFFFFF; --steel:#C3C8CD; --berry:#9E2B4B; --cream:#FFF9EE;
 }
-@media (max-width:459px){.city{display:none} .top h1{font-size:19px} .answers .btn{padding:8px 11px}}
-.sum{flex-wrap:nowrap}
-/* phone held sideways: text left, drawing right, both visible */
-@media (max-height:500px) and (min-width:560px){
-  #app{max-width:960px;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:start}
-  .top,.card,.nav{grid-column:1/-1}
-  .top h1{font-size:19px}
+.bar small{color:#FBE9D0}
+.rule{color:#4A3020}
+.card.do{background:#DFEBEF;border-color:#2F5F73}
+.do .icon{background:#2F5F73}
+.card.watch{background:#2F5F73;border-color:var(--gold);color:#FFFFFF}
+.watch .icon{background:#FFFFFF;width:40px;height:40px}
+.watch .task{font-size:21px}
+#app.low .watch .task{font-size:18px}
+/* the watch card fills the space of the question before it, so there is no hole above the picture */
+.watching .strip{display:flex;flex-direction:column}
+.watching .card{flex:1;display:flex;flex-direction:column;justify-content:center}
+.watching .scene>div:first-child{outline:5px solid #2F5F73;outline-offset:-5px}
+.nav button:disabled{color:#75604F;background:#F3E7D3;border-color:#F3E7D3}
+@keyframes fresh{from{opacity:0}to{opacity:1}}
+.fresh{animation:fresh .7s ease-out}
+@keyframes turn{from{transform:rotate(-360deg)}to{transform:none}}
+.turn{animation:turn 1.5s ease-in-out;transform-origin:0 0}
+.scene svg text{font-variant-numeric:tabular-nums}
+@keyframes flash{0%,100%{background:var(--action);border-color:var(--action);box-shadow:0 0 0 0 rgba(246,190,90,0)}50%{background:#B4512B;border-color:var(--gold);box-shadow:0 0 0 5px rgba(246,190,90,.6)}}
+.nav .next.ready{animation:flash 1.5s ease-in-out infinite}
+.blank{display:inline-block;min-width:44px;text-align:center;border:2px dashed var(--muted);border-radius:6px;padding:0 8px;font-weight:700}
+.blank.now{background:var(--gold);border:2px solid var(--ink)}
+.blank.full{border:2px solid var(--good);background:#E7F0D9}
+.recap li{line-height:1.6}
+#app.low .recap{padding:8px 12px;gap:6px}
+#app.low .recap li{font-size:15px}
+@media (prefers-reduced-motion:reduce){.fresh,.turn,.nav .next.ready{animation:none}}
+@font-face{font-family:Hand;src:url(data:font/woff2;base64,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)}
+@font-face{font-family:Sign;src:url(data:font/woff2;base64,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)}
+@keyframes slideY{from{transform:translateY(var(--dy))}to{transform:none}}
+.slideY{animation:slideY 1.1s ease-in-out}
+/* the picture fills the page: roof, speech bubble, scene, and the floor with the card on it */
+#screens,.screen,.floor{display:flex;flex-direction:column}
+.screen,.floor{flex:1}
+.screen{overflow-x:clip;background:var(--wall)}
+.screen.outside{background:#CFE6EE}
+.roof{height:22px}.outside .roof{visibility:hidden}
+.roof{position:relative;z-index:3}
+.zone{position:relative;z-index:2;pointer-events:none}
+.say{position:absolute;width:max-content;font-family:Hand,"Comic Sans MS",sans-serif;font-size:20px;line-height:1.12}
+.w{display:inline-block;animation:word .3s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes word{from{opacity:0;transform:translateY(8px) scale(.6)}}
+.talk{bottom:14px;background:#FFFFFF;border:2.5px solid var(--ink);border-radius:95px 20px 85px 24px/24px 80px 22px 90px;padding:9px 15px 10px;animation:grow .4s cubic-bezier(.3,1.5,.5,1) both;transform-origin:50% 120%}
+.talk b{color:var(--berry)}
+.talk i{position:absolute;bottom:-14px;width:22px;height:17px;background:#FFFFFF;clip-path:polygon(0 0,100% 0,60% 100%)}
+.talk i::before{content:"";position:absolute;inset:0;background:var(--ink);clip-path:polygon(0 0,14% 0,60% 84%,86% 0,100% 0,60% 100%)}
+.talk .tag{font:700 13px/1.5 system-ui,sans-serif;margin-right:6px}
+@keyframes grow{from{opacity:0;transform:scale(.2)}}
+.sign{top:16px;padding:7px 11px 9px;background:var(--shelf);border:2.5px solid var(--ink);border-radius:7px;box-shadow:inset 0 0 0 3px var(--crust);color:var(--cream);text-align:center;font:400 17px/1.15 Sign,system-ui,sans-serif;transform-origin:50% -40px;animation:drop 1.5s ease-out both}
+.sign b{display:block;font-weight:400;font-size:20px;color:var(--gold)}
+.sign::before{content:"";position:absolute;left:22px;right:22px;bottom:100%;height:26px;border:solid var(--ink);border-width:0 2.5px}
+@keyframes drop{0%{transform:translateY(-190px)}35%{transform:translateY(5px) rotate(5deg)}55%{transform:rotate(-3.5deg)}75%{transform:rotate(2deg)}90%{transform:rotate(-1deg)}}
+.slip{bottom:4px;width:152px;overflow:hidden;font-size:16px;line-height:1.25}
+.slip>div{background:#FFFFFF;border:1.5px solid var(--ink);border-bottom-style:dashed;padding:11px 9px 7px;animation:print 1.5s steps(9) both;clip-path:polygon(0 6px,5% 0,10% 6px,15% 0,20% 6px,25% 0,30% 6px,35% 0,40% 6px,45% 0,50% 6px,55% 0,60% 6px,65% 0,70% 6px,75% 0,80% 6px,85% 0,90% 6px,95% 0,100% 6px,100% 100%,0 100%)}
+.slip p{display:flex;justify-content:space-between;gap:6px;white-space:nowrap}.slip .sum{border-top:1.5px dashed var(--ink);color:var(--berry);margin-top:3px;padding-top:2px}
+@keyframes print{from{transform:translateY(100%)}}
+.floor.end .stuff{display:none!important}
+.floor.code{padding:12px 0}
+.hint{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:5px;font:400 16px/1.05 Sign,system-ui,sans-serif;color:var(--berry);text-align:right}
+@media (max-width:370px){.nav:has(.hint) button{min-width:0;width:88px;padding-left:4px;padding-right:4px}.hint{font-size:14px;gap:3px}.nav:has(.hint){gap:7px}}
+.hint svg{flex:none;overflow:visible}.hint .line{stroke-width:4.5}.hint span{animation:word .5s .8s cubic-bezier(.3,1.6,.5,1) backwards}.hint.still *{animation:none!important}
+
+.floor .java{margin:0 auto;animation:rise .5s 1.2s ease-out both}
+.floor .java pre{line-height:1.42}.floor .java p{font-size:14px}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+.java.still{animation:none}
+@media (min-width:720px){#app:not(.low) .floor .java{width:380px;margin:0 0 0 16px}}
+.icing{position:absolute!important;top:0;pointer-events:none}
+.line{fill:none;stroke:var(--berry);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;animation:pipe 1.6s .9s ease-in-out both,show 0s .9s both}
+.line.back{stroke:var(--cream);stroke-width:14}
+.line.tip{animation:pipe .4s 2.4s both,show 0s 2.4s both}
+@keyframes pipe{from{stroke-dashoffset:1}}@keyframes show{from{visibility:hidden}}
+.icing p{position:absolute;font:27px/1 Sign,system-ui,sans-serif;color:var(--berry);-webkit-text-stroke:5px var(--cream);paint-order:stroke fill;transform:rotate(-5deg);white-space:nowrap;animation:word .5s 2s cubic-bezier(.3,1.6,.5,1) backwards}
+.icing.still *,.say.still,.say.still *{animation:none!important}
+.stuff{transition:opacity .4s}
+.floor{position:relative;border-top:3px solid var(--ink);background:conic-gradient(#E3B98A 25%,#F6DDB8 0 50%,#E3B98A 0 75%,#F6DDB8 0) 0 0/56px 56px}
+.floor::before{content:"";pointer-events:none;position:absolute;inset:-3px 0 0;background:#A9CB8E;opacity:0;transition:opacity .4s}
+.outside .floor::before{opacity:1}
+.floor>*{position:relative}
+.screen{transition:background-color .4s}
+.strip{min-height:0;padding:10px 10px 8px;width:100%;max-width:640px;margin:0 auto}
+/* the order slip */
+.paper{position:relative;filter:drop-shadow(0 2px 3px rgba(59,32,18,.4))}
+.paper.pop{animation:pop .38s ease-out}
+.card,.card.q,.card.do,.card.watch{border:0;border-radius:0;box-shadow:none;color:var(--ink);background:#FFFDF6;padding:17px 14px 18px;--z:7px;-webkit-mask:conic-gradient(from 135deg at top,#000 90deg,#0000 0) 0 100%/14px var(--z) repeat-x,conic-gradient(from -45deg at bottom,#000 90deg,#0000 0) 0 0/14px var(--z) repeat-x,linear-gradient(#000 0 0) 0 50%/100% calc(100% - 2*var(--z) + 1px) no-repeat;mask:conic-gradient(from 135deg at top,#000 90deg,#0000 0) 0 100%/14px var(--z) repeat-x,conic-gradient(from -45deg at bottom,#000 90deg,#0000 0) 0 0/14px var(--z) repeat-x,linear-gradient(#000 0 0) 0 50%/100% calc(100% - 2*var(--z) + 1px) no-repeat}
+.task,.watch .task{font:400 23px/1.1 Hand,"Comic Sans MS",sans-serif}
+.watch .icon{background:#2F5F73;width:34px;height:34px}
+.answers button:disabled{opacity:.45;cursor:default}.answers button.picked{opacity:1}
+.stamp{position:absolute;right:12px;top:4px;padding:3px 12px;border:4px double var(--good);border-radius:8px;color:var(--good);background:rgba(255,253,246,.9);font:400 27px/1.1 Sign,system-ui,sans-serif;transform:rotate(-9deg);animation:stamp .35s cubic-bezier(.3,1.3,.5,1) both}
+@keyframes stamp{from{opacity:0;transform:rotate(-9deg) scale(2.6)}}
+.nav .next.ready{animation:none}
+.floor .recap li{border:0;padding:0;font:20px/1.2 Hand,"Comic Sans MS",sans-serif}
+.floor .recap li b{color:var(--gold);font-weight:400}
+.floor .recap .menu{font:24px/1.1 Sign,system-ui,sans-serif;text-align:center}
+.stuff{display:none;margin:auto auto 14px}
+.roomy .in{display:block}
+.outside .roomy .in{display:none}
+.outside .roomy .out{display:block}
+.floor .recap,.floor .java{width:calc(100% - 20px);max-width:620px;margin:0 auto 10px;border-radius:8px;background:var(--panel);border:2px solid var(--ink)}
+.floor .recap{margin-top:14px;background:#35493F;color:var(--cream);border:6px solid var(--shelf);outline:2px solid var(--ink)}
+.floor{min-height:110px}
+#app.low .screen{align-items:stretch}
+#app.low .scene{grid-column:2;grid-row:1}
+#app.low .floor{grid-column:1;grid-row:1;border-top:0;border-right:3px solid var(--ink)}
+#app.low .strip{position:relative;top:0;padding:0 8px 6px}
+#app.low .talk{bottom:4px}#app.low .talk i{display:none}#app.low .zone{overflow:hidden}#app.low .card{padding:11px 11px 12px}
+#app.low .say{font-size:17px}#app.low .sign{font-size:15px}#app.low .slip{font-size:15px}
+#app.low .task{font-size:19px}
+#app.low .roof{height:0;overflow:hidden}
+@media (max-width:350px){.say{font-size:18px}.sign{font-size:15px}.sign b{font-size:18px}.slip{width:140px;font-size:15px}.task,.watch .task{font-size:21px}}
+@media (max-height:700px){.say{font-size:18px}.sign{top:12px;font-size:15.5px;padding:5px 9px 7px}.slip{font-size:15px}.task,.watch .task{font-size:21px}.strip{padding-top:5px}.card,.card.q,.card.do,.card.watch{padding:12px 12px 13px}}
+@keyframes slide{from{transform:translateX(var(--dx))}to{transform:none}}
+.slide{animation:slide 1.1s ease-in-out}
+.java{margin:0 14px 14px;padding:10px 12px;border-radius:10px;background:#F3E7D3;font-size:15px}
+.java pre{margin:6px 0;overflow-x:auto;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace}
+@media (max-width:350px){.java{margin:0 8px 10px;padding:8px}.java pre{font-size:12px}}
+@media (max-width:640px){#app.low .answers{gap:5px}#app.low .answers button{font-size:13.5px;padding:4px 2px}}
+@media (prefers-reduced-motion:reduce){.java,.slide,.slideY,.say,.say *,.icing *,.stamp,.paper.pop{animation:none!important}}
+/* ---------- taxi stand: colours and parts (override the shared frame above) ---------- */
+:root{
+  --ink:#1E2024; --muted:#5B5E66; --bg:#25272C; --panel:#FFFDF5; --line:#DDD6C0; --action:#25272C; --gold:#FFD21F; --berry:#1D4F91;
+  --good:#1C6B3F; --bad:#B3261E; --how:#4A4F9A; --wall:#DCE8EE; --cream:#FFFDF5; --shelf:#1D4F91; --crust:#FFFFFF;
+  --mark:#FFD21F; --hair:#DDD6C0; --paper:#FFFFFF; --road:#3A3D44; --crash:#C62F2A; --cap:#4A4F9A; --low:#1F6F88; --city:#5B5E66; --good-bg:#DFF0E3; --amber:#FFB21E;
 }
-@media (prefers-reduced-motion:reduce){
-  .move{transition:none}
-  .fresh,.press,#next.ready{animation:none}
-}
+.bar small{color:#E4E1D6}
+.roof{height:14px;background:repeating-conic-gradient(#1E2024 0 25%,#FFD21F 0 50%) 0 0/14px 14px;border-bottom:2px solid var(--ink)}
+.floor{background:radial-gradient(#FFFFFF14 1px,#0000 1.5px) 0 0/11px 13px,radial-gradient(#00000030 1px,#0000 1.5px) 5px 6px/17px 15px,var(--road);border-top:4px solid #A9ABB0}
+/* a blue road sign hangs over the street */
+.sign{background:#1D4F91;border:2px solid #FFFFFF;outline:2.5px solid #1D4F91;box-shadow:none;border-radius:6px;color:#FFFFFF;top:18px}
+.sign b{color:var(--gold)}
+.sign::before{border-color:#6D7178;border-width:0 4px;height:28px;bottom:calc(100% + 4px)}
+.floor .java{border-color:var(--ink)}
+.java{background:var(--panel)}
+.do .icon,.watch .icon{background:#1D4F91}.q .icon{background:#25272C;color:var(--gold)}
+.answers.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.slot:not(:empty){margin-top:8px}
+.srow input::-webkit-slider-thumb{background:var(--gold);border-color:var(--ink);box-shadow:none}
+.srow input::-moz-range-thumb{background:var(--gold);border-color:var(--ink);box-shadow:none}
+.srow input::-webkit-slider-runnable-track{background:#C9C4B4}.srow input::-moz-range-track{background:#C9C4B4}
+.srow button:disabled{opacity:.35;cursor:default}
+/* the way to Next is painted on the road */
+.line{stroke:var(--gold)}.line.back{stroke:#1E202499}
+.icing p{color:var(--gold);-webkit-text-stroke:5px #1E2024}
+.nav{background:#25272C;border-top-color:#4A4D55}
+.nav button{background:var(--panel);border-color:var(--panel)}
+.nav button:disabled{color:#A9ABB2;background:#3A3D44;border-color:#3A3D44}
+.nav .next.ready{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.hint{color:var(--gold)}
+.floor .recap{background:#25272C;border-color:#1D4F91;outline-color:#FFFFFF;color:#FFFDF5}
+.floor .recap li b{color:var(--gold)}
+@media (max-height:700px){.sign{top:14px}}
+#app.low .srow{gap:6px}#app.low .slot:not(:empty){margin-top:4px}
+/* no single words on the last line */
+.talk,.floor .recap li{text-wrap:pretty}.sign,.task{text-wrap:balance}
+/* a very short phone: every pixel counts, so the hint and the question stay on screen together */
+@media (max-height:600px) and (orientation:portrait) and (max-width:480px){.card,.card.q,.card.do,.card.watch{padding:10px 10px 11px}.strip{padding:3px 8px 4px}.talk{padding:6px 12px 7px}.slot:not(:empty){margin-top:3px}.card .answers{margin-top:6px}.answers.two{gap:6px}.answers.two button{min-height:44px}.task,.watch .task{font-size:20px}}
+/* a phone on its side */
+#app.low .stuff{display:none}#app.low .scene{background:var(--road)}.pic svg{background:var(--wall)}
 </style>
 </head>
 <body>
-<main id="app">
-  <header class="top">
-    <span class="pin" aria-hidden="true">1</span>
-    <div><p class="where" id="where"></p><h1 id="title" tabindex="-1"></h1></div>
-    <button class="btn small" id="restart" type="button">Restart step</button>
-  </header>
-  <section class="strip" id="strip" aria-label="What to do">
-    <p class="sign" id="rule"></p>
-    <div class="say" aria-live="polite">
-      <p id="feedback"></p>
-      <p id="big" hidden></p>
-      <p id="task" tabindex="-1"></p>
-    </div>
-    <div class="answers" id="answers"></div>
-  </section>
-  <section class="figure" aria-label="Drawing">
-    <div id="host"></div>
-    <div id="extra"></div>
-    <div class="legend" id="legend"></div>
-  </section>
-  <section class="card" id="card" hidden></section>
-  <nav class="nav" aria-label="Steps">
-    <button class="btn" id="back" type="button">Back</button>
-    <div class="stamps" id="stamps" role="img"></div>
-    <button class="btn" id="next" type="button">Next</button>
-  </nav>
-</main>
-
+<div id="app">
+  <header class="bar"><div><small id="where"></small><h1 id="title"></h1></div><button class="restart" id="restart" type="button">Restart<span> step</span></button></header>
+  <main id="screens"></main>
+  <nav class="nav" aria-label="Steps"><button id="back" type="button">Back</button><button id="next" class="next" type="button">Next</button></nav>
+</div>
 <script>
 "use strict";
-const PLACE = "Taxi stand";
-
-/* =====================================================================
-   THE FRAME  -  finished and tested. Do not change it.
-   ===================================================================== */
-/* ---------- helpers ---------- */
+/* ===== SHARED FRAME: from 02a and 03a, but here the things in the picture do the talking (screens, questions, Back/Next) ===== */
 const $ = id => document.getElementById(id);
-const NS = "http://www.w3.org/2000/svg";
-function svg(tag, attrs, ...kids) {
-  const e = document.createElementNS(NS, tag);
-  for (const k in attrs) e.setAttribute(k, attrs[k]);
-  e.append(...kids);
-  return e;
+const app = $("app"), host = $("screens"), backBtn = $("back"), nextBtn = $("next");
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const whole = v => Math.round(v).toLocaleString("en-US");
+function h(tag, cls, html){
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (html !== undefined) el.innerHTML = html;
+  return el;
 }
-function h(tag, cls, ...kids) {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  e.append(...kids);
-  return e;
-}
-const calm = window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches;
-let byKeyboard = false;
-addEventListener("keydown", () => { byKeyboard = true; }, true);
-addEventListener("pointerdown", () => { byKeyboard = false; }, true);
+/* ---- one screen: picture with a speech bubble, and the card with the question ---- */
+const TAGS = {good:"Right!", bad:"Not quite:", how:"Here's how:"};
+// numbers stay together with their unit or sign
+const glue = t => t.replace(/(\d) (ms|s|hours?|minutes|times)\b/g, "$1\u00a0$2").replace(/(\d) ([×÷]) (?=\d)/g, "$1\u00a0$2\u00a0").replace(/n · log n/g, "n\u00a0·\u00a0log\u00a0n").replace(/(\d) (km)\b/g, "$1\u00a0$2").replace(/n₀ = (\d)/g, "n₀\u00a0=\u00a0$1").replace(/\b([cn]) = (\d)/g, "$1\u00a0=\u00a0$2").replace(/T\(n\) ([=≤]) /g, "T(n)\u00a0$1\u00a0").replace(/− 2n/g, "−\u00a02n").replace(/c · n/g, "c\u00a0·\u00a0n");
+/* ---- text that belongs to the picture ---- */
+// something in the picture talks. x: where it stands (0 to 1). side: "l" or "r" when two talk at once. kind: "bad" or "how"
+const talk = (t, x, o) => ({as:"talk", t, x, ...o});
+// the lesson of a step hangs from the roof
+const sign = (head, t, x, side) => ({as:"sign", t:"<b>" + head + "</b>" + t, x, side});
+// a printed calculation: rows of [left, right]
+const slip = (rows, x, side) => ({as:"slip", t:"<div>" + rows.map(([a, b], i) => "<p" + (i === rows.length - 1 ? ' class="sum"' : "") + "><span>" + a + "</span><b>" + (b || "") + "</b></p>").join("") + "</div>", x, side});
 
-/* ---------- strip ---------- */
-let run = 0;                       // changes when a step starts, so old steps stop
-const alive = r => r === run;
-
-/* the rule on the sign. pics = small SVG icons, optional */
-function rule(text, ...pics) {
-  $("rule").replaceChildren(...pics, h("span", "", text));
-}
-function feedback(kind, text) {
-  const TAG = { good: "✓ Right! ", bad: "✕ Try again: ", how: "Here’s how: ", plain: "" };
-  $("feedback").className = kind;
-  $("feedback").replaceChildren(...(TAG[kind] ? [h("span", "tag", TAG[kind])] : []), text);
-  $("feedback").hidden = !text;
-  keepHeight();
-}
-/* a formula or a sum, large on its own line */
-function big(text) {
-  $("big").textContent = text;
-  $("big").hidden = !text;
-  keepHeight();
-}
-/* look: "" = something to do, "calm" = just watch, "end" = what you found out */
-function task(text, look = "") {
-  $("task").textContent = text;
-  $("task").className = look;
-  $("answers").replaceChildren();
-  if (byKeyboard) $("task").focus({ preventScroll: true });
-  keepHeight();
-}
-/* the strip never shrinks inside a step, so the drawing does not jump */
-let stripMax = 0;
-function keepHeight() {
-  const s = $("strip");
-  stripMax = Math.max(stripMax, s.offsetHeight);
-  s.style.minHeight = stripMax + "px";
-}
-function freeHeight() { stripMax = 0; $("strip").style.minHeight = ""; }
-
-function pause(ms) {
-  const r = run;
-  return new Promise(ok => setTimeout(() => { if (alive(r)) ok(); }, calm ? Math.min(ms, 350) : ms));
-}
-/* answers come in a new order each time, but numbers never run from small to large */
-function mixed(list) {
-  const out = [...list];
-  const num = o => { const m = String(o.t).replace(/,/g, "").match(/\d+(\.\d+)?/); return m ? Number(m[0]) : NaN; };
-  const rising = () => out.every((o, i) => !i || num(o) > num(out[i - 1]));
-  do { for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; } } while (rising());
-  return out;
-}
-/* question. The first option is the right one; every other option says why it is wrong.
-   Gives "good", or "how" after the second wrong answer. */
-function ask(text, right, wrongs, cls = "", onWrong = null) {
-  task(text);
-  const list = mixed([{ t: right }, ...wrongs.map(([t, why]) => ({ t, why }))]);
-  let misses = 0;
-  return new Promise(ok => {
-    $("answers").replaceChildren(...list.map(o => {
-      const b = h("button", "btn " + (cls || (String(o.t).length < 10 ? "num" : "")), String(o.t));
-      b.type = "button";
-      b.addEventListener("click", () => {
-        if (b.classList.contains("no")) return;
-        if (!o.why) { if (onWrong) onWrong(null); $("answers").replaceChildren(); feedback("plain", ""); ok("good"); return; }
-        if (++misses === 2) { if (onWrong) onWrong(null); $("answers").replaceChildren(); feedback("plain", ""); ok("how"); return; }
-        b.classList.add("no");
-        b.setAttribute("aria-disabled", "true");
-        if (onWrong) onWrong(o.t);
-        feedback("bad", o.why);
-      });
-      return b;
-    }));
-    keepHeight();
-  });
-}
-/* a guess: every answer is accepted and checked later on screen */
-function guess(text, options) {
-  task(text);
-  return new Promise(ok => {
-    $("answers").replaceChildren(...options.map(t => {
-      const b = h("button", "btn", t);
-      b.type = "button";
-      b.addEventListener("click", () => { $("answers").replaceChildren(); ok(t); });
-      return b;
-    }));
-    keepHeight();
-  });
-}
-
-function makeTap(node, label, fn) {
-  node.classList.add("hit");
-  node.setAttribute("role", "button");
-  node.setAttribute("tabindex", "0");
-  node.setAttribute("aria-label", label);
-  node.addEventListener("click", fn);
-  node.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); } });
-}
-/* ---------- one slider (the only control a step may have) ---------- */
-/* dragging is true while a picture function is called by the slider: then jump, don't animate */
-let dragging = false;
-/* values: the list of allowed values. show: value -> text. onMove: called at the start and after every move. */
-function slider({ label, values, start, show = String, onMove }) {
-  const mine = run, out = h("span", ""), input = h("input");
-  let at = Math.max(0, values.indexOf(start)), best = at;
-  const waiting = [];
-  input.type = "range"; input.min = 0; input.max = values.length - 1; input.step = 1; input.value = at; input.id = "control";
-  const name = h("label", "", label + ": ", out); name.htmlFor = "control";
-  const less = h("button", "step", "−"), more = h("button", "step", "+");
-  less.type = more.type = "button";
-  less.setAttribute("aria-label", "Less: " + label); more.setAttribute("aria-label", "More: " + label);
-  function set(i) {
-    if (!alive(mine)) return;
-    at = Math.max(0, Math.min(values.length - 1, i));
-    best = Math.max(best, at);
-    input.value = at;
-    out.textContent = show(values[at]);
-    input.setAttribute("aria-valuetext", show(values[at]));
-    less.disabled = at === 0; more.disabled = at === values.length - 1;
-    dragging = true; onMove(values[at]); dragging = false;
-    for (const w of waiting) if (best >= w.i) w.ok();
-  }
-  input.addEventListener("input", () => set(Number(input.value)));
-  less.addEventListener("click", () => set(at - 1));
-  more.addEventListener("click", () => set(at + 1));
-  $("extra").replaceChildren(h("div", "slide", name, h("div", "row", less, input, more)));
-  set(at);
-  return {
-    /* resolves when the student has moved the slider to this value or past it */
-    reach: v => new Promise(ok => { const i = values.indexOf(v); if (best >= i) ok(); else waiting.push({ i, ok }); }),
-    set: v => set(values.indexOf(v)),
-    remove: () => $("extra").replaceChildren()
-  };
-}
-/* ---------- a sentence with blanks under the picture ---------- */
-/* items: "=" for a sign, [value, label] for a number, [null, label] for a blank, [null, label, true] for the blank to fill now */
-function blanks(...items) {
-  $("extra").replaceChildren(h("div", "sum", ...items.map(x => typeof x === "string" ? h("i", "", x)
-    : h("span", x[0] === null ? (x[2] ? "blank now" : "blank") : "", h("b", "", x[0] === null ? "?" : String(x[0])), h("small", "", x[1])))));
-}
-/* ---------- for the pictures ---------- */
-const hostWidth = () => Math.max(230, $("host").clientWidth);
-const shortScreen = () => innerHeight < 620;      // draw a lower picture on these
-/* spotlight: everything outside the holes [x, y, width, height] turns dark */
-function spotlight(root, w, hgt, holes) {
-  root.querySelector(".shade")?.remove();
-  if (!holes || !holes.length) return;
-  const cut = holes.map(([x, y, a, b]) => `M${x} ${y}h${a}v${b}h${-a}z`).join("");
-  root.append(svg("g", { class: "shade", "pointer-events": "none" },
-    svg("path", { d: `M0 0H${w}V${hgt}H0z${cut}`, "fill-rule": "evenodd", fill: "#101010", "fill-opacity": .62 }),
-    svg("path", { d: cut, fill: "none", stroke: "var(--mark)", "stroke-width": 3 })));
-}
-const lower = t => t[0].toLowerCase() + t.slice(1);
-const fmt = (x, d = 0) => x.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
-
-/* progress: one small plate per step, green with a tick when done */
-function drawStamps() {
-  $("stamps").setAttribute("aria-label", `Step ${current + 1} of ${STEPS.length}`);
-  $("stamps").replaceChildren(...STEPS.map((_, i) => {
-    const now = i === current, over = done.has(i) && !now;
-    const e = svg("svg", { width: 19, height: 23, viewBox: "0 0 19 23" },
-      svg("rect", { x: 1.5, y: 1.5, width: 16, height: 20, fill: now ? "var(--mark)" : over ? "var(--good-bg)" : "var(--stamp)", stroke: now ? "var(--panel)" : over ? "var(--good)" : "var(--on-bg)", "stroke-width": 2.5, "stroke-dasharray": over ? "none" : "2.2 1.6" }));
-    if (over) e.append(svg("path", { d: "M5 12L8.300 15.300L14.500 8", fill: "none", stroke: "var(--good)", "stroke-width": 2.6, "stroke-linecap": "round", "stroke-linejoin": "round" }));
-    else e.append(svg("text", { x: 9.5, y: 16, "font-size": 12, "font-weight": 700, "text-anchor": "middle", fill: now ? "var(--ink)" : "#fff" }, String(i + 1)));
+function makeScreen(def){
+  // from top to bottom: the picture with its talking things, then the floor with the order slip (question and answers)
+  const S = {el:h("div", "screen"), strip:h("div", "strip"), scene:h("div", "scene"), floor:h("div", "floor"), zone:h("div", "zone"), done:false, drawers:[], now:[], voice:.5};
+  let icing = null;
+  const task = h("p", "task"), answers = h("div", "answers"), card = h("div", "card q"), wrap = h("div", "paper"), top = h("div", "cardtop"), icon = h("span", "icon");
+  icon.setAttribute("aria-hidden", "true");
+  top.append(icon, task); S.slot = h("div", "slot"); card.append(top, S.slot, answers); wrap.append(card);
+  S.strip.tabIndex = -1;
+  S.strip.setAttribute("aria-live", "polite"); S.zone.setAttribute("aria-live", "polite");
+  S.strip.append(wrap); S.floor.append(S.strip); S.el.append(S.scene, S.floor);
+  const make = o => {
+    const e = h("div", "say " + o.as + (o.kind ? " " + o.kind : ""), (o.kind ? '<span class="tag ' + o.kind + '">' + TAGS[o.kind] + "</span>" : "") + glue(o.t));
+    if (o.as === "talk"){ if (o.color) e.style.borderColor = o.color; e.append(h("i")); }
     return e;
-  }));
-}
-function card(title, ...kids) {
-  $("card").replaceChildren(h("h3", "", title), ...kids);
-  $("card").hidden = false;
-}
-const para = (...k) => h("p", "", ...k);
-const bold = t => h("strong", "", t);
-
-/* =====================================================================
-   MATH HELPERS & RULE ICONS
-   ===================================================================== */
-const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
-const T1 = n => 2 * n * n + 12 * n - 2;
-const T4 = n => 5 * n + 2;
-const T5 = n => 4 * n * n + 3 * n;
-
-function checkRow(okFn) {
-  const res = [];
-  for (let n = 1; n <= 16; n++) res.push(Boolean(okFn(n)));
-  return res;
-}
-
-function computeN0(res) {
-  if (!res || !res[15]) return null;
-  let start = 16;
-  for (let i = 14; i >= 0; i--) {
-    if (!res[i]) break;
-    start = i + 1;
-  }
-  return start;
-}
-
-function firstOverRoot(c) {
-  for (let n = 1; n <= 120; n++) {
-    if ((5 * n + 2) * (5 * n + 2) > c * c * n) return n;
-  }
-  return null;
-}
-
-function iconCap() {
-  /* "≤" in a circle: the fare stays at or below the limit */
-  return svg("svg", { width: 22, height: 22, viewBox: "0 0 22 22", "aria-hidden": "true" },
-    svg("circle", { cx: 11, cy: 11, r: 8.5, fill: "none", stroke: "var(--on-sign)", "stroke-width": 2 }),
-    svg("path", { d: "M14.500 6.500L7.500 9.500L14.500 12.500M7.500 15.500H14.500", fill: "none", stroke: "var(--on-sign)", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round" })
-  );
-}
-function iconUp() {
-  return svg("svg", { width: 22, height: 22, viewBox: "0 0 22 22", "aria-hidden": "true" },
-    svg("line", { x1: 3, y1: 17, x2: 19, y2: 17, stroke: "var(--on-sign)", "stroke-width": 2.4, "stroke-linecap": "round" }),
-    svg("path", { d: "M11 13V4M7 8L11 4L15 8", fill: "none", stroke: "var(--on-sign)", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" })
-  );
-}
-function iconDown() {
-  return svg("svg", { width: 22, height: 22, viewBox: "0 0 22 22", "aria-hidden": "true" },
-    svg("line", { x1: 3, y1: 5, x2: 19, y2: 5, stroke: "var(--on-sign)", "stroke-width": 2.4, "stroke-linecap": "round" }),
-    svg("path", { d: "M11 9V18M7 14L11 18L15 14", fill: "none", stroke: "var(--on-sign)", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" })
-  );
-}
-function iconNeq() {
-  return svg("svg", { width: 22, height: 22, viewBox: "0 0 22 22", "aria-hidden": "true" },
-    svg("circle", { cx: 11, cy: 11, r: 8.5, fill: "none", stroke: "var(--on-sign)", "stroke-width": 2 }),
-    svg("path", { d: "M6.5 9H15.5M6.5 13H15.5M13.5 6.5L8.5 15.5", fill: "none", stroke: "var(--on-sign)", "stroke-width": 2, "stroke-linecap": "round" })
-  );
-}
-
-/* =====================================================================
-   THE PICTURE
-   ===================================================================== */
-const S = (() => {
-  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-  const ease = t => (t < 0.5 ? 2 * t * t : 1 - ((-2 * t + 2) ** 2) / 2);
-  const ROOT_CS = [10, 20, 30, 40, 50];
-  /* width of a text in the drawing's own font, so labels can be placed without guessing */
-  const meter = document.createElement("canvas").getContext("2d");
-  function measure(text, size, weight = 700) {
-    meter.font = `${weight} ${size}px ${getComputedStyle(document.body).fontFamily}`;
-    return meter.measureText(text).width;
-  }
-
-  function freshState() {
-    return {
-      active: false,
-      mode: "cap",
-      hasSlip: false,
-      maxLines: 4,
-      fareHeader: "",
-      fareFn: T1,
-      xMax: 16,
-      yMax: 1000,
-      slipLines: [],
-      slipAnimIdx: -1,
-      slipAnimProg: 1,
-      impossible: false,
-      strikeProg: 0,
-      curve: null,
-      band: null,
-      check: null,
-      preview: null,
-      rootC: null,
-      rootMaxC: 0
-    };
-  }
-
-  let st = freshState();
-  let animToken = 0;
-  let rafId = 0;
-  let finishCurrent = null;
-
-  function stopAnim(snap) {
-    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-    if (snap && finishCurrent) {
-      const fn = finishCurrent;
-      finishCurrent = null;
-      fn();
-    } else {
-      finishCurrent = null;
-    }
-  }
-
-  function tween(ms, onStep, onDone, rawLinear) {
-    stopAnim(true);
-    if (calm || dragging || ms <= 0) {
-      onDone();
-      draw();
-      return Promise.resolve();
-    }
-    const tok = ++animToken;
-    const mine = run;
-    return new Promise(resolve => {
-      let t0 = 0;
-      let settled = false;
-      const done = () => {
-        if (settled) return;
-        settled = true;
-        rafId = 0;
-        finishCurrent = null;
-        onDone();
-        draw();
-        resolve();
-      };
-      finishCurrent = done;
-      const frame = now => {
-        if (settled || tok !== animToken || !alive(mine)) {
-          rafId = 0;
-          if (!settled) finishCurrent = null;
-          return;
-        }
-        if (!t0) t0 = now;
-        const t = Math.min(1, (now - t0) / ms);
-        onStep(rawLinear ? t : ease(t));
-        draw();
-        if (t >= 1) done();
-        else rafId = requestAnimationFrame(frame);
-      };
-      rafId = requestAnimationFrame(frame);
+  };
+  // each text stands above the thing that says it, and the tail points there
+  const put = (e, o) => {
+    const W = S.zone.clientWidth || S.width(), C = Math.min(W, 420 * (S.k || 1)), x = (W - C) / 2 + o.x * C, pad = Math.max(6, (W - Math.max(C, 480)) / 2 + 6);
+    e.style.maxWidth = Math.min(o.side ? C / 2 - 9 : 440, W - 12) + "px";
+    const w = e.offsetWidth + 1, left = o.side === "l" ? Math.max(6, Math.min((W - C) / 2 + 6, x - 30)) : o.side === "r" ? Math.min(W - 6, (W + C) / 2 - 6) - w : Math.max(6, Math.min(W - 6 - w, x - w / 2));
+    e.style.left = left + "px";
+    const tail = e.querySelector(":scope > i"); if (tail) tail.style.left = Math.max(16, Math.min(w - 40, x - left - 12)) + "px";
+  };
+  const words = (e, k) => {
+      let n = 0;                                                     // the words pop up one after the other
+      const texts = [], walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) texts.push(walk.currentNode);
+      texts.forEach(t => { if (t.parentNode.classList.contains("tag")) return; const f = document.createDocumentFragment(); t.data.split(/( )/).forEach(w => { if (w === " " || !w) f.append(w); else { const s = h("span", "w"); s.textContent = w; s.style.animationDelay = k * .5 + .15 + n++ * .05 + "s"; f.append(s); } }); t.replaceWith(f); });
+  };
+  // the place for the text is as high as the tallest text of the step, so the picture never moves
+  S.hold = () => {
+    if (S.el.hidden || !S.el.isConnected) return;
+    let high = 0;
+    def.tall.forEach(list => list.forEach(o => { const e = make(o); e.style.visibility = "hidden"; e.style.animation = "none"; S.zone.append(e); if (o.as === "talk" && !calm()) words(e, 0); put(e, o); high = Math.max(high, e.offsetHeight + (o.as === "sign" ? 20 : o.as === "talk" ? 20 : 8)); e.remove(); }));
+    S.zone.style.height = high + "px";
+    [...S.zone.children].forEach((e, i) => put(e, S.now[i]));
+  };
+  S.unlock = () => {};
+  // a text plays its animation once. After that it stands still, also when the student comes back to this step
+  let timer = 0;
+  S.settle = () => { clearTimeout(timer); S.zone.querySelectorAll(".say").forEach(e => e.classList.add("still")); [icing, S.java].forEach(e => e && e.classList.add("still")); };
+  S.say = (...list) => {
+    clearTimeout(timer); timer = setTimeout(S.settle, 4500);
+    S.now = list; S.zone.textContent = "";
+    list.forEach((o, k) => {
+      const e = make(o); S.zone.append(e); put(e, o);
+      if (calm()) return;
+      e.style.animationDelay = k * .5 + "s";
+      if (o.as !== "talk") return;
+      words(e, k);
     });
-  }
-
-  /* the three kinds of extra line, used by the drawing and the legend alike */
-  const LINE = {
-    limit: { stroke: "var(--line)", dash: "7 5", width: 2.5, cap: "butt", sw: "5 3" },
-    min: { stroke: "var(--low)", dash: "1 5.5", width: 3.4, cap: "round", sw: "1 4.5" },
-    wrong: { stroke: "var(--bad)", dash: "6 4", width: 2.5, cap: "butt", sw: "4 3" }
   };
-  function curveLine(pts, kind, opacity = 1) {
-    const L = LINE[kind];
-    return [
-      svg("polyline", { points: pointsAttr(pts), fill: "none", stroke: "var(--paper)", "stroke-width": L.width + 2.2, "stroke-dasharray": L.dash, "stroke-linecap": L.cap, opacity }),
-      svg("polyline", { points: pointsAttr(pts), fill: "none", stroke: L.stroke, "stroke-width": L.width, "stroke-dasharray": L.dash, "stroke-linecap": L.cap, opacity })
-    ];
-  }
-  const curveKind = () => (st.mode === "proofMin" ? "min" : "limit");
-
-  function swatchLine(stroke, kind, markX) {
-    const L = LINE[kind];
-    const s = svg("svg", { width: 22, height: 12, viewBox: "0 0 22 12", "aria-hidden": "true" },
-      svg("line", {
-        x1: 2, y1: 6, x2: 20, y2: 6,
-        stroke: L ? L.stroke : stroke, "stroke-width": L ? L.width : 3,
-        ...(L ? { "stroke-dasharray": L.sw, "stroke-linecap": L.cap } : {})
-      })
-    );
-    if (markX) {
-      s.append(
-        svg("path", { d: "M8 3L14 9M14 3L8 9", stroke: "var(--bad)", "stroke-width": 1.8, "stroke-linecap": "round" })
-      );
+  // kind: q = a question, do = one action, watch = just look
+  S.task = (t, kind) => {
+    kind = kind || "q";
+    task.innerHTML = glue(t);
+    icon.innerHTML = {q:"?", do:"↓", watch:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2"><path d="M2 12q10 -14 20 0q-10 14 -20 0Z"/><circle cx="12" cy="12" r="3.4" fill="#FFFFFF"/></svg>'}[kind];
+    card.className = "card " + kind; wrap.className = "paper"; void wrap.offsetWidth; wrap.classList.add("pop");
+    // small screens only: glide to the picture while it moves, and to the slip when there is something to do
+    requestAnimationFrame(() => {
+      if (S.el.hidden || !S.el.isConnected || S.done || app.classList.contains("low")) return;
+      const over = wrap.getBoundingClientRect().bottom + 10 - (innerHeight - backBtn.parentNode.offsetHeight), how = calm() ? "auto" : "smooth";
+      if (kind === "watch") scrollTo({top:0, behavior:how});
+      else if (over > 0) scrollBy({top:over, behavior:how});
+    });
+  };
+  S.answers = (list, one, cols) => {
+    const had = answers.contains(document.activeElement);
+    answers.textContent = "";
+    answers.className = "answers" + (one ? " one" : cols ? " " + cols : "");
+    answers.hidden = !list.length;
+    list.forEach(o => { const b = h("button", "", o.t); b.type = "button"; b.onclick = o.on; answers.append(b); });
+    if (had) S.strip.focus({preventScroll:true});
+  };
+  // right: a stamp on the slip. First wrong answer: a hint that fits this answer. Second wrong answer: the solution.
+  S.ask = (q, then) => {
+    let wrong = 0;
+    S.task(q.task);
+    S.answers(q.opts.map(o => ({t:o.t, on(e){
+      if (o.ok){
+        if (q.right) S.say(talk(q.right, S.voice));
+        answers.querySelectorAll("button").forEach(b => { b.disabled = true; b.classList.toggle("picked", b === e.currentTarget); });
+        const mark = h("div", "stamp", "Right!"); wrap.append(mark);
+        setTimeout(() => { mark.remove(); if (S.el.isConnected){ S.answers([]); then(true); } }, calm() ? 0 : 1300);
+      }
+      else if (++wrong === 1 && (!o.pre || !o.pre())) S.say(talk(o.why, S.voice, {kind:"bad"}));
+      else { S.answers([]); if (q.right) S.say(talk(q.right, S.voice, {kind:"how"})); then(false); }
+    }})), q.one, q.cols);
+  };
+  // the slip goes away, and an arrow of icing leads to Next
+  const arrow = still => {
+    if (icing) icing.remove();
+    const nav = backBtn.parentNode, card = S.java ? S.java.offsetTop + S.java.offsetHeight : 0, side = S.java && !app.classList.contains("low") && S.floor.clientWidth >= 720;
+    const room = innerHeight - nav.offsetHeight - (S.floor.getBoundingClientRect().top + scrollY) - (side ? 0 : card);
+    nav.querySelectorAll(".hint").forEach(e => e.remove());
+    S.floor.style.paddingBottom = "12px";
+    if (room < 104){                                                 // no room under the code: a small arrow in the bar, next to Next
+      icing = h("div", "hint" + (still || calm() ? " still" : ""), "<span>" + def.next + '</span><svg aria-hidden="true" width="38" height="26" viewBox="0 0 38 26"><path pathLength="1" class="line" d="M3 8Q16 -1 32 15"/><path pathLength="1" class="line tip" d="M20 18L33 16L32 4"/></svg>');
+      nextBtn.before(icing);
+      return;
     }
+    const low = app.classList.contains("low"), W = S.floor.clientWidth, wide = side, base = side ? 0 : card, H = Math.max(96, Math.min(room, S.floor.clientHeight - base)), B = Math.min(wide ? W - 410 : W, 470), X = W - B, tx = low ? B - 26 : B - 68, ty = H - 14, y0 = Math.max(26, ty - 150);
+    const f = Math.min(1, H / 175), x0 = B * .1, mx = B * .42, y = v => " " + (y0 + v * f), line = "M" + x0 + y(26) + "C" + (x0 + 40) + y(-22) + " " + (mx - 6) + y(-20) + " " + mx + y(20) + "C" + (mx + 6) + y(54) + " " + (mx - 42) + y(58) + " " + (mx - 38) + y(26) + "C" + (mx - 34) + y(-14) + " " + (tx - 30) + y(-22) + " " + tx + " " + ty, tip = "M" + (tx - 26) + " " + (ty - 18) + "L" + (tx + 1) + " " + ty + "L" + (tx + 11) + " " + (ty - 32);
+    icing = h("div", "icing" + (still || calm() ? " still" : ""), '<svg aria-hidden="true" width="' + B + '" height="' + H + '">' + [[line, ""], [tip, " tip"]].map(([d, c]) => ["back", ""].map(b => '<path pathLength="1" class="line ' + b + c + '" d="' + d + '"/>').join("")).join("") + '</svg><p style="left:' + (x0 - 4) + "px;top:" + Math.min(y0 + 68, H - 36) + 'px">' + def.next + "</p>");
+    icing.style.top = base + "px"; icing.style.left = X + "px"; icing.style.width = B + "px"; icing.style.height = H + "px";
+    S.floor.append(icing);
+  };
+  S.finish = () => {
+    S.done = true;
+    S.answers([]);
+    S.strip.hidden = true; S.floor.classList.add("end");
+    if (def.java){ S.java = h("div", "java", "<b>In Java</b>" + def.java); S.floor.append(S.java); S.floor.classList.add("code"); }
+    if (def.next) arrow();
+    refreshNav();
+  };
+  S.draw = () => { S.drawers.forEach(d => d()); if (S.done && def.next) arrow(true); };
+  S.width = () => S.scene.clientWidth || 320;
+  S.answers([]);
+  return S;
+}
+
+let at = 0;
+const made = [];
+function refreshNav(){
+  const S = made[at], last = at === SCREENS.length - 1;
+  backBtn.disabled = at === 0;
+  nextBtn.hidden = last;
+  nextBtn.disabled = !S || !S.done;
+  nextBtn.classList.toggle("ready", !!S && S.done);
+}
+function show(i, fresh){
+  at = i;
+  document.querySelectorAll(".hint").forEach(e => e.remove());
+  const def = SCREENS[i];
+  $("where").textContent = "Step " + def.step + " · " + (def.place || PAGE);
+  app.style.setProperty("--bar", def.bar || "var(--ink)");
+  $("title").textContent = def.title;
+  if (fresh && made[i]){ made[i].el.remove(); made[i] = null; }
+  made.forEach((s, k) => { if (s) s.el.hidden = k !== i; });
+  if (made[i]) made[i].settle();
+  if (!made[i]){
+    const S = made[i] = makeScreen(def);
+    host.append(S.el);
+    S.voice = def.voice; S.dip = def.dip;
+    S.say(...def.first);
+    def.build(S);
+  }
+  made[i].draw();
+  refreshNav();
+}
+function go(i, fresh){ show(i, fresh); scrollTo(0, 0); made[i].strip.focus({preventScroll:true}); }
+backBtn.onclick = () => at > 0 && go(at - 1);
+nextBtn.onclick = () => made[at].done && go(at + 1);
+$("restart").onclick = () => go(at, true);
+
+let lastW = 0;
+function relayout(){
+  const w = (host.clientWidth || 320) + (innerHeight < 600 ? .5 : 0), low = innerHeight < 480 && innerWidth > innerHeight && innerWidth >= 540;
+  const changed = low !== app.classList.contains("low");
+  app.classList.toggle("low", low);
+  if (w === lastW && !changed) return;
+  lastW = w;
+  made.forEach(s => s && s.unlock());
+  if (made[at]){ made[at].draw(); made[at].hold(); }
+}
+let frame = 0;
+const soon = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(relayout); };
+if ("ResizeObserver" in window) new ResizeObserver(soon).observe(host);
+addEventListener("resize", soon);
+function start(){ relayout(); show(0); }
+
+/* ==================================================================
+   DATA
+   ================================================================== */
+const PAGE = "Edgeport, the taxi stand";
+const T1 = n => 2 * n * n + 12 * n - 2;      // steps 1 to 3
+const T4 = n => 5 * n + 2;                   // step 4
+const T5 = n => 4 * n * n + 3 * n;           // step 5
+const ROOTS = [10, 20, 30, 40, 50];
+const breaks = c => { for (let n = 1; n <= 120; n++) if (T4(n) ** 2 > c * c * n) return n; return 0; };      // the first n where 5n + 2 is over c · √n
+const range = (a, b) => Array.from({length:b - a + 1}, (_, i) => a + i);
+const sq = c => (c === 1 ? "" : c) + "n²";
+const L = .07, R = .93;                      // where the two people stand
+
+/* ==================================================================
+   HELPERS
+   ================================================================== */
+// stops for good when the step was restarted meanwhile
+const pause = (S, ms) => new Promise(ok => setTimeout(() => { if (S.el.isConnected) ok(); }, calm() ? 0 : ms));
+const ask = (S, q) => new Promise(ok => S.ask(q, ok));
+const guess = (S, task, options) => new Promise(ok => { S.task(task); S.answers(options.map(t => ({t, on(){ S.answers([]); ok(t); }}))); });
+// one action: the student does the first one, the widget shows the rest
+const act = (S, task, label) => new Promise(ok => { S.task(task, "do"); S.answers([{t:label, on(){ S.answers([]); ok(); }}], true); });
+// time to look down at the picture before it moves
+const watch = (S, text) => { S.task("Watch: " + text, "watch"); return pause(S, 1500); };
+const lower = t => t[0].toLowerCase() + t.slice(1);
+
+/* ---- drawing ---- */
+const tight = () => innerHeight < 700;
+const txt = (x, y, size, t, o) => { o = o || {}; return '<text x="' + x + '" y="' + y + '" font-size="' + size + '" text-anchor="' + (o.a || "middle") + '" font-weight="' + (o.w || 700) + '" style="fill:' + (o.c || "var(--ink)") + '">' + t + "</text>"; };
+const box = (x, y, w, hh, r, fill, more) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + hh + '" rx="' + r + '" style="fill:' + fill + ";" + (more === undefined ? "stroke:var(--ink);stroke-width:1.5" : more) + '"/>';
+const pill = (cx, y, w, t, fill, color) => box(cx - w / 2, y, w, 23, 11.5, fill) + txt(cx, y + 16, 13.5, t, {c:color});
+const fresh = (on, s) => on ? '<g class="fresh">' + s + "</g>" : s;
+const INK = "stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round", NONE = "";
+const path = (d, fill, more) => '<path d="' + d + '" style="fill:' + fill + ";" + (more === undefined ? INK : more) + '"/>';
+const move = (x, y, s, k) => '<g transform="translate(' + x + " " + y + ")" + (k ? " scale(" + k + ")" : "") + '">' + s + "</g>";
+const slide = (dx, s) => '<g class="slide" style="--dx:' + dx + 'px">' + s + "</g>";
+
+/* ==================================================================
+   THE TAXI STAND: used by 01a and 01b
+   ================================================================== */
+/* a place on the street. paint(C) draws into a width of C and returns [svg, height, label] */
+function place(S, paint, tall){
+  const roof = h("div", "roof"), pic = h("div", "pic");
+  // "TAXI" is painted on the road when there is room for it (class roomy)
+  S.floor.insertAdjacentHTML("beforeend", '<svg class="stuff in" aria-hidden="true" width="230" height="84" viewBox="0 0 230 84"><text x="115" y="66" text-anchor="middle" transform="translate(0 -30) scale(1 1.5)" style="font:400 62px Sign,system-ui,sans-serif;letter-spacing:9px;fill:var(--gold);opacity:.8">TAXI</text></svg>');
+  S.scene.append(roof, S.zone, pic);
+  if ("ResizeObserver" in window) new ResizeObserver(() => S.floor.classList.toggle("roomy", S.floor.clientHeight >= 265)).observe(S.floor);
+  let w0 = "";
+  const draw = () => {
+    const real = S.width(), low = app.classList.contains("low"), space = innerHeight - (low ? 110 : 420), home = low ? S.floor : S.scene;
+    if (S.zone.parentNode !== home){ S.settle(); if (low) home.prepend(S.zone); else home.insertBefore(S.zone, pic); }
+    const k = S.k = Math.max(1, Math.min(1.5, real / 330, space / tall())), W = real / k, C = Math.min(W, 420), off = (W - C) / 2, [inner, H, label] = paint(C);
+    let s = '<svg role="img" aria-label="' + label + '" width="' + real + '" height="' + H * k + '" viewBox="0 0 ' + W + " " + H + '">';
+    if (off > 40) [[0, 1], [W, -1]].forEach(([x, d]) => [[0, 74, .62, "#B9C7D0"], [66, 60, .42, "#C9D5DC"], [118, 80, .55, "#B9C7D0"]].forEach(([a, w, f, c]) => {
+      const hh = H * f, x0 = d > 0 ? x + off - 8 - a - w : x - off + 8 + a;
+      s += box(x0, H - 46 - hh, w, hh, 2, c, NONE);
+      for (let i = 0; i < 3; i++) for (let j = 0; j < Math.floor(hh / 30); j++) s += box(x0 + w * (.16 + i * .27), H - 36 - hh + j * 28, w * .15, 14, 1, "#EDF3F6", NONE);
+    }));
+    pic.innerHTML = s + '<g transform="translate(' + off + ' 0)">' + inner + "</g></svg>";
+    S.zone.style.marginBottom = low ? 0 : -(S.dip || 0) * k + "px";
+    if (w0 !== real + "/" + k + low){ w0 = real + "/" + k + low; S.hold(); }
+  };
+  S.drawers.push(draw);
+  return draw;
+}
+
+/* ---- people. They stand on y. kind: "driver", "passenger" or "inspector" ---- */
+const person = (kind, x, y, k) => {
+  const [coat, hat] = {driver:["#F4C70F", ""], passenger:["#C4574A", ""], inspector:["#1D4F91", ""], newdriver:["#2F8A6B", ""]}[kind];
+  const cap = c => path("M-15 -52q-1 -15 15 -15t15 15Z", c) + path(kind === "inspector" ? "M-17 -52h34q-3 6 -17 6t-17 -6Z" : "M-2 -52h20q3 5 -4 5h-16Z", "#1E2024");
+  return move(x, y, path("M-26 0v-14q0 -18 18 -18h16q18 0 18 18v14Z", coat) + (kind === "inspector" ? path("M-3 -32l3 5l3 -5l1 14l-4 5l-4 -5Z", "#1E2024") + '<circle cx="13" cy="-17" r="3.6" style="fill:var(--gold);' + INK + '"/>' : path("M-7 -32l7 8l7 -8", "none")) +
+    (kind === "passenger" ? path("M-17 -40q-3 -27 17 -27t17 27l-3 8h-28Z", "#5A3A26") : "") + '<circle cy="-46" r="14" style="fill:' + (kind === "driver" ? "#C98F62" : "#EDBE93") + ";" + INK + '"/>' +
+    (kind === "passenger" ? path("M-14 -48q2 -13 14 -13t14 13q-9 -1 -13 -7q-5 6 -15 7Z", "#5A3A26") : cap(kind === "inspector" ? "#1D4F91" : kind === "driver" ? "#1E2024" : "#2F8A6B")) +
+    '<circle cx="-5" cy="-44" r="1.7" style="fill:var(--ink)"/><circle cx="5" cy="-44" r="1.7" style="fill:var(--ink)"/>' + path("M-5 -38q5 5 10 0", "none", "stroke:var(--ink);stroke-width:1.7;stroke-linecap:round"), k || 1);
+};
+/* a taxi, wheels on y */
+const taxi = (x, y, body, k) => {
+  const ink = "stroke:var(--ink);stroke-width:1.8;stroke-linejoin:round";
+  let s = path("M-15 11L-11 2H9L16 11Z", "#DCE8EE", ink) + path("M-1 2V11", "none", ink) + box(-6, -3, 11, 5, 1.5, "var(--mark)", ink) + path("M-24 20V13q0 -3 3 -3H18q7 1 7 6v4z", body, ink);
+  for (let i = 0; i < 9; i++) s += box(-18 + i * 4, i % 2 ? 15.5 : 13, 4, 2.5, 0, "var(--ink)", NONE);
+  for (const c of [-13, 13]) s += '<circle cx="' + c + '" cy="20" r="5" style="fill:var(--ink)"/><circle cx="' + c + '" cy="20" r="2" style="fill:var(--paper)"/>';
+  return move(x, y - 25 * (k || 1), s, k || 1);
+};
+/* a taximeter face: amber segments, drawn, not a font. Right edge at x, top at y, height hh */
+const SEG = {a:[2, 0, 9, 3], b:[10, 1.5, 3, 9.5], c:[10, 12.5, 3, 9.5], d:[2, 21, 9, 3], e:[0, 12.5, 3, 9.5], f:[0, 1.5, 3, 9.5], g:[2, 10.5, 9, 3]};
+const LIT = {0:"abcdef", 1:"bc", 2:"abged", 3:"abgcd", 4:"fgbc", 5:"afgcd", 6:"afgedc", 7:"abc", 8:"abcdefg", 9:"abcdfg", "?":"abge"};
+function face(x, y, hh, text){
+  const k = hh / 34, w = 60 * k;
+  let s = box(x - w, y, w, hh, 4, "var(--ink)", NONE);
+  [...text.padStart(3, " ").slice(-3)].forEach((ch, i) => { const on = LIT[ch] || ""; s += '<g transform="translate(' + (x - w + (7 + i * 17) * k) + " " + (y + 5 * k) + ") scale(" + k + ') skewX(-6)">' + Object.keys(SEG).map(p => { const [a, b, c, d] = SEG[p]; return box(a, b, c, d, 1.2, "var(--amber)", on.includes(p) ? NONE : "opacity:.1"); }).join("") + "</g>"; });
+  return s;
+}
+/* a small plate with text. side: "left" = it ends at x, "right" = it starts at x */
+function plate(x, y, t, o){
+  o = o || {};
+  const w = t.length * 7.2 + 14, x0 = o.side === "left" ? x - w : o.side === "right" ? x : x - w / 2;
+  return box(x0, y - 10.5, w, 21, 5, o.fill || "var(--paper)", "stroke:" + (o.line || "var(--ink)") + ";stroke-width:1.8") + txt(x0 + w / 2, y + 4.8, 13, t, {c:o.ink});
+}
+const halo = (x, y, size, t, c) => txt(x, y, size, t, {a:"start", c}).replace('style="', 'style="stroke:var(--panel);stroke-width:4px;paint-order:stroke;');
+
+/* one control in the order slip. Gives {reach, remove} */
+function slider(S, o){
+  const {label, values, show, move:onMove} = o, row = h("div", "srow"), less = h("button", "", "−"), more = h("button", "", "+"), input = h("input");
+  let at = values.indexOf(o.start), best = at;
+  const waiting = [];
+  less.type = more.type = "button"; less.setAttribute("aria-label", "Less: " + label); more.setAttribute("aria-label", "More: " + label);
+  Object.assign(input, {type:"range", min:0, max:values.length - 1, step:1, value:at}); input.setAttribute("aria-label", label);
+  const set = (i, first) => {
+    at = Math.max(0, Math.min(values.length - 1, i)); best = Math.max(best, at);
+    input.value = at; input.setAttribute("aria-valuetext", show(values[at]));
+    less.disabled = at === 0; more.disabled = at === values.length - 1;
+    if (!first) onMove(values[at]);
+    waiting.forEach(w => best >= w.i && w.ok());
+  };
+  input.oninput = () => set(+input.value); less.onclick = () => set(at - 1); more.onclick = () => set(at + 1);
+  row.append(less, input, more); S.slot.replaceChildren(row); set(at, true);
+  return {reach:v => new Promise(ok => waiting.push({i:values.indexOf(v), ok})), remove:() => S.slot.replaceChildren()};
+}
+
+/* the proof: people around a long taxi receipt that prints the lines, the graph on the board below, and one box for each n.
+   mode "square": n from 1 to 16. mode "root": n from 0 to 120 */
+const RED = "var(--crash)", N = 16;
+let boards = 0;
+function proof(S, o){
+  const id = "clip" + ++boards;
+  const st = {left:"driver", root:false, ymax:1000, lines:[], blanks:null, curve:null, wrong:null, band:null, grow:0, check:null, reveal:0, n0:0, zone:false, at:1, c:0, maxC:0, impossible:false, fresh:-1, ...o};
+  const tiny = () => innerHeight < 620 && !app.classList.contains("low");
+  const paper = !!(st.head || st.blanks), top0 = paper ? 91 : 46;
+  const tall = () => tiny() ? (paper ? (st.root ? 226 : 250) : 214) : tight() ? (paper ? 262 : 240) : paper ? 300 : 272;
+  const rule = (x1, y1, x2, y2, c, w, dash) => '<path d="M' + x1 + " " + y1 + "L" + x2 + " " + y2 + '" style="fill:none;stroke:' + c + ";stroke-width:" + w + (dash ? ";stroke-dasharray:" + dash : "") + '"/>';
+  const receipt = C => {
+    const x = 45, w = C - 90, teeth = Math.round(w / 9), d = w / teeth, head = st.blanks ? 25 : 18;
+    let s = path("M" + x + " 3h" + w + "V" + (top0 - 3) + ("l" + -d / 2 + " 5l" + -d / 2 + " -5").repeat(teeth) + "Z", "var(--paper)");
+    if (st.blanks){                                   // the claim with two blanks
+      let bx = C / 2 - 84; const by = 16, word = (t, dx) => { s += txt(bx, by + 4.5, 13, t, {a:"start"}); bx += dx; }, hole = (v, now) => { s += box(bx, by - 9.5, 32, 19, 4, v ? "var(--good-bg)" : now ? "var(--mark)" : "var(--paper)", "stroke:" + (v ? "var(--good)" : "var(--ink)") + ";stroke-width:1.8" + (v || now ? "" : ";stroke-dasharray:4 3")) + txt(bx + 16, by + 4.6, 13, v || "?"); bx += 38; };
+      word("T(n) ≤", 47); hole(st.blanks[0], true); word("from n =", 59); hole(st.blanks[1], !!st.blanks[0]);
+    } else s += box(x, 3, w, head - 3, 0, "var(--ink)", NONE) + txt(x + 7, 14, 12, "Proof", {a:"start", c:"var(--gold)"}) + txt(x + w - 7, 14, 12, st.head, {a:"end", c:"#FFFFFF"});
+    const rh = st.blanks ? 19 : 17;
+    st.lines.forEach((l, i) => {
+      const y = head + 1 + i * rh, last = i === st.lines.length - 1;
+      let g = (last ? box(x + 2, y, w - 4, rh - 1, 0, "#FFF1B8", NONE) : "") + txt(x + 7, y + rh * .5 + 4, 13, l.t, {a:"start"});
+      if (st.impossible && i === 0) g += rule(x + 5, y + rh * .5, x + 118, y + rh * .5, RED, 2.5);
+      if (st.impossible && last) g += box(x + w - 78, y + 1, 73, rh - 3, 3, "#FBE1DC", "stroke:" + RED + ";stroke-width:1.5") + txt(x + w - 41, y + rh * .5 + 3.8, 12, "impossible", {c:RED});
+      else if (l.tag) g += txt(x + w - 7, y + rh * .5 + 4, 12, l.tag, {a:"end", w:600, c:"var(--muted)"});
+      s += fresh(st.fresh === i, g);
+    });
     return s;
-  }
-
-  function swatchBox(kind) {
-    const s = svg("svg", { width: 16, height: 16, viewBox: "0 0 16 16", "aria-hidden": "true" });
-    if (kind === "good") {
-      s.append(
-        svg("rect", { x: 1, y: 1, width: 14, height: 14, rx: 3, fill: "var(--good-bg)", stroke: "var(--good)", "stroke-width": 1.5 }),
-        svg("path", { d: "M4 8.5L6.8 11.2L12 5.2", fill: "none", stroke: "var(--good)", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round" })
-      );
-    } else if (kind === "bad") {
-      s.append(
-        svg("rect", { x: 1, y: 1, width: 14, height: 14, rx: 3, fill: "var(--bad-bg)", stroke: "var(--bad)", "stroke-width": 1.5 }),
-        svg("path", { d: "M5 5L11 11M11 5L5 11", fill: "none", stroke: "var(--bad)", "stroke-width": 2, "stroke-linecap": "round" })
-      );
-    } else if (kind === "q") {
-      s.append(
-        svg("rect", { x: 1, y: 1, width: 14, height: 14, rx: 3, fill: "var(--panel)", stroke: "var(--muted)", "stroke-width": 1.4, "stroke-dasharray": "3 2" }),
-        svg("text", { x: 8, y: 12, "font-size": 11, "font-weight": 700, "text-anchor": "middle", fill: "var(--muted)" }, "?")
-      );
-    } else {
-      s.append(
-        svg("defs", {},
-          svg("pattern", { id: "legHatch", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" },
-            svg("rect", { width: 6, height: 6, fill: "var(--panel)" }),
-            svg("line", { x1: 0, y1: 0, x2: 0, y2: 6, stroke: "var(--muted)", "stroke-width": 1.4, opacity: 0.5 })
-          )
-        ),
-        svg("rect", { x: 1, y: 1, width: 14, height: 14, rx: 3, fill: "url(#legHatch)", stroke: "var(--muted)", "stroke-width": 1.4 })
-      );
-    }
-    return s;
-  }
-
-  /* the legend lists only what is on screen right now; rebuilt only when that changes */
-  let legendKey = "";
-  function updateLegend() {
-    if (!st.active) { legendKey = ""; $("legend").replaceChildren(); return; }
-    const want = [];
-    if (st.mode === "root") {
-      want.push(["line", "", "fare"]);
-      if (st.rootC !== null) want.push(["line", "limit", "price limit c · √n"], ["over", "", "fare over the limit"]);
-    } else {
-      want.push(["line", "", "fare"]);
-      if (st.band) {
-        want.push(["line", "limit", "price limit"], ["line", "min", "minimum fare"]);
-      } else if (st.curve) {
-        const lbl = st.curve.label;
-        want.push(["line", curveKind(), lbl.startsWith("price limit") ? "price limit" : lbl.startsWith("minimum") ? "minimum fare" : "proof line"]);
-      }
-      if (st.preview) want.push(["line", "wrong", "your choice"]);
-      const chk = st.preview ? { res: st.preview.res, showZone: false } : st.check;
-      if (chk) {
-        const zone = chk.showZone && (chk.n0 === null || chk.n0 > 1);
-        const hatchOnly = chk.hatchOnlyBeforeN0;
-        const inZone = i => zone && (chk.n0 === null || i + 1 < chk.n0);
-        if (!chk.res) want.push(["box", "q", "not checked yet"]);
-        else {
-          /* ✓ and ✕ are explained once, in step 1 */
-          if (current === 0 && chk.res.some((v, i) => v && !(hatchOnly && inZone(i)))) want.push(["box", "good", "holds"]);
-          if (current === 0 && chk.res.some((v, i) => !v && !(hatchOnly && inZone(i)))) want.push(["box", "bad", "fails"]);
-        }
-        if (zone) want.push(["box", "hatch", chk.n0 === null ? "no start up to 16" : "before n₀ (not needed)"]);
-      }
-    }
-    const key = JSON.stringify(want);
-    if (key === legendKey) return;
-    legendKey = key;
-    $("legend").replaceChildren(...want.map(([type, kind, text]) => h("span", "",
-      type === "box" ? swatchBox(kind)
-        : type === "over" ? swatchLine("var(--bad)", "", true)
-        : swatchLine("var(--ink)", kind), text)));
-  }
-
-  function ariaSummary() {
-    if (!st.active) return "Proof diagram.";
-    if (st.mode === "root") {
-      if (st.rootC === null) return "Fare 5n + 2 from n = 0 to 120, waiting for a price limit.";
-      const brk = firstOverRoot(st.rootC);
-      const slipPart = st.impossible
-        ? " Proof slip shows 4 lines ending in impossible."
-        : st.slipLines.length
-        ? ` Proof slip has ${st.slipLines.length} lines; newest: ${st.slipLines[st.slipLines.length - 1].text}.`
-        : "";
-      return `Fare 5n + 2 and price limit ${st.rootC} times square root of n, over from n = ${brk}.${slipPart}`;
-    }
-    const parts = [];
-    if (st.hasSlip && st.slipLines.length) {
-      const last = st.slipLines[st.slipLines.length - 1];
-      parts.push(`Proof slip with ${st.slipLines.length} lines; newest: ${last.text}${last.tag ? ", " + last.tag : ""}.`);
-    }
-    if (st.band) {
-      parts.push(`Fare ${st.fareHeader.replace(/^T\(n\)\s*=\s*/, "")} pinned between ${st.band.minLabel} and ${st.band.capLabel} from n₀ = ${st.band.n0}.`);
-    } else if (st.curve) {
-      parts.push(`Fare ${st.fareHeader.replace(/^T\(n\)\s*=\s*/, "")} and ${st.curve.label}.`);
-    } else {
-      parts.push(`Fare ${st.fareHeader.replace(/^T\(n\)\s*=\s*/, "")}.`);
-    }
-    const chk = st.preview ? st.preview.res : (st.check ? st.check.res : null);
-    if (!chk) {
-      parts.push("Check row: not checked yet.");
-    } else {
-      const n0 = st.preview ? computeN0(chk) : (st.check ? st.check.n0 : null);
-      if (n0 === 1) parts.push("Check row: holds for n = 1 to 16.");
-      else if (n0 !== null) parts.push(`Check row: holds from n = ${n0} to 16.`);
-      else parts.push("Check row: fails.");
-    }
-    return parts.join(" ");
-  }
-
-  function plate(parent, cx, cy, text, strokeCol, fillCol, fontSize = 13) {
-    const pw = Math.max(32, measure(text, fontSize) + 14);
-    const ph = 20;
-    parent.append(
-      svg("rect", {
-        x: cx - pw / 2, y: cy - ph / 2, width: pw, height: ph, rx: 4,
-        fill: fillCol || "var(--paper)", stroke: strokeCol || "var(--ink)", "stroke-width": 1.6
-      }),
-      svg("text", { x: cx, y: cy + 4.5, "font-size": fontSize, fill: "var(--ink)" }, text)
-    );
-  }
-
-  function sampleCurve(fn, xStart, xEnd, steps, X, Y) {
-    const pts = [];
-    for (let i = 0; i <= steps; i++) {
-      const n = xStart + ((xEnd - xStart) * i) / steps;
-      pts.push([n, fn(n), X(n), Y(fn(n))]);
-    }
-    return pts;
-  }
-
-  function pointsAttr(pts) {
-    return pts.map(p => `${p[2].toFixed(1)},${p[3].toFixed(1)}`).join(" ");
-  }
-
-  function findTopExit(pts, yMax) {
-    for (let i = 1; i < pts.length; i++) {
-      const [n0, v0] = pts[i - 1];
-      const [n1, v1] = pts[i];
-      if (v0 <= yMax && v1 > yMax) {
-        const frac = (yMax - v0) / (v1 - v0 || 1);
-        return n0 + frac * (n1 - n0);
-      }
-    }
-    return null;
-  }
-
-  function chooseLabelN(fn, xMin, xMax, yMax, targetN) {
-    if (fn(targetN) <= yMax * 0.84) return targetN;
-    for (let k = 0; k <= 40; k++) {
-      const n = targetN - ((targetN - xMin) * k) / 40;
-      if (fn(n) <= yMax * 0.80) return n;
-    }
-    return xMin + (xMax - xMin) * 0.2;
-  }
-
-  function drawSlip(root, w, low, narrow) {
-    const padTop = 4;
-    const meterH = low ? 26 : 28;
-    const rowH = low ? 22 : (narrow ? 23 : 26);
-    const tornH = 4;
-    const paperX = 8;
-    const paperW = w - 16;
-    const paperTop = padTop + meterH - 2;
-    const rows = Math.max(1, st.slipLines.length);   // the receipt grows one line at a time
-    const paperBot = padTop + meterH + rows * rowH;
-
-    // Torn receipt paper
-    const teeth = Math.max(8, Math.floor(paperW / 8));
-    const toothStep = paperW / teeth;
-    let dPaper = `M${paperX} ${paperTop}H${paperX + paperW}V${paperBot}`;
-    for (let i = teeth - 1; i >= 0; i--) {
-      const mx = paperX + (i + 0.5) * toothStep;
-      const lx = paperX + i * toothStep;
-      dPaper += `L${mx.toFixed(1)} ${paperBot + tornH}L${lx.toFixed(1)} ${paperBot}`;
-    }
-    dPaper += "Z";
-    root.append(svg("path", { d: dPaper, fill: "var(--paper)", stroke: "var(--ink)", "stroke-width": 1.5, "stroke-linejoin": "round" }));
-
-    // Meter header
-    const rM = 7;
-    const dMeter = `M${paperX} ${padTop + meterH}V${padTop + rM}Q${paperX} ${padTop} ${paperX + rM} ${padTop}H${paperX + paperW - rM}Q${paperX + paperW} ${padTop} ${paperX + paperW} ${padTop + rM}V${padTop + meterH}Z`;
-    root.append(
-      svg("path", { d: dMeter, fill: "var(--road)", stroke: "var(--ink)", "stroke-width": 1.5 }),
-      svg("rect", { x: paperX + 8, y: padTop + 4, width: 46, height: meterH - 8, rx: 3, fill: "var(--mark)", stroke: "var(--ink)", "stroke-width": 1.3 }),
-      svg("text", { x: paperX + 31, y: padTop + meterH / 2 + 4.5, "font-size": 12 }, "TAXI"),
-      svg("text", {
-        x: paperX + paperW - 10, y: padTop + meterH / 2 + 5,
-        "font-size": w < 360 ? 12.5 : 14,
-        style: `text-anchor:end;fill:${st.mode === "root" ? "var(--mark)" : "var(--on-bg)"}`
-      }, st.mode === "root" ? st.fareHeader : "PROOF")
-    );
-
-    // Slip rows
-    const codeSize = narrow ? 14 : 15;
-    const newestIdx = st.slipLines.length - 1;
-    let line1Box = null;
-
-    for (let i = 0; i < rows; i++) {
-      const ry = padTop + meterH + i * rowH;
-      if (i > 0) {
-        root.append(svg("line", {
-          x1: paperX + 6, y1: ry, x2: paperX + paperW - 6, y2: ry,
-          stroke: "var(--hair)", "stroke-width": 1
-        }));
-      }
-      if (i >= st.slipLines.length) continue;
-
-      const item = st.slipLines[i];
-      const isNewest = i === newestIdx;
-      const gRow = svg("g", {});
-      if (i === st.slipAnimIdx && st.slipAnimProg < 1) {
-        const dy = -6 * (1 - st.slipAnimProg);
-        gRow.setAttribute("transform", `translate(0,${dy.toFixed(2)})`);
-        gRow.setAttribute("opacity", st.slipAnimProg.toFixed(2));
-      }
-      if (isNewest && !st.impossible) {
-        gRow.append(svg("rect", {
-          x: paperX + 2, y: ry + 1, width: paperW - 4, height: rowH - 2,
-          fill: "var(--soft)"
-        }));
-      }
-
-      const textX = paperX + 10;
-      const textY = ry + rowH / 2 + 5;
-      gRow.append(svg("text", {
-        x: textX, y: textY, "font-size": codeSize,
-        style: "text-anchor:start"
-      }, item.text));
-      const textW = measure(item.text, codeSize);
-
-      if (i === 0) {
-        line1Box = { x1: textX - 3, x2: textX + textW + 3, y: ry + rowH / 2 };
-      }
-
-      if (st.impossible && i === rows - 1) {
-        const tagTxt = "impossible ✕";
-        const tw = tagTxt.length * 7.2 + 12;
-        const tx = paperX + paperW - 8 - tw;
-        const ty = ry + 3;
-        gRow.append(
-          svg("rect", { x: tx, y: ty, width: tw, height: rowH - 6, rx: 4, fill: "var(--bad-bg)", stroke: "var(--accent)", "stroke-width": 1.6 }),
-          svg("text", { x: tx + tw / 2, y: ry + rowH / 2 + 4, "font-size": 12, style: "fill:var(--accent)" }, tagTxt)
-        );
-      } else if (item.tag) {
-        const fullTagW = measure(item.tag, 12, 600);
-        const chosenTag = (w < 395 || textX + textW + 16 + fullTagW > paperX + paperW - 10) && item.shortTag
-          ? item.shortTag
-          : item.tag;
-        gRow.append(svg("text", {
-          x: paperX + paperW - 10, y: ry + rowH / 2 + 4.5, "font-size": 12,
-          style: "text-anchor:end;fill:var(--muted);font-weight:600"
-        }, chosenTag));
-      }
-      root.append(gRow);
-    }
-
-    if (st.strikeProg > 0 && line1Box) {
-      const sx2 = line1Box.x1 + (line1Box.x2 - line1Box.x1) * st.strikeProg;
-      root.append(svg("line", {
-        x1: line1Box.x1, y1: line1Box.y + 1, x2: sx2, y2: line1Box.y - 1,
-        stroke: "var(--accent)", "stroke-width": 3.4, "stroke-linecap": "round"
-      }));
-    }
-
-    return paperBot + tornH + 6;
-  }
-
-  function draw() {
-    if (!st.active) return;
-    const w = hostWidth();
-    const low = shortScreen();
-    const narrow = w < 420;
-    const fontPlate = w < 350 ? 12.5 : 13;
-
-    const root = svg("svg", { width: w, role: "img", "aria-label": ariaSummary() });
-    const defs = svg("defs", {},
-      svg("pattern", { id: "notYetHatch", width: 8, height: 8, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" },
-        svg("rect", { width: 8, height: 8, fill: "var(--panel)" }),
-        svg("line", { x1: 0, y1: 0, x2: 0, y2: 8, stroke: "var(--muted)", "stroke-width": 1.6, opacity: 0.36 })
-      )
-    );
-    root.append(defs);
-
-    // 1. Slip
-    let yCursor = 0;
-    if (st.hasSlip) {
-      yCursor = drawSlip(root, w, low, narrow);
-    } else {
-      yCursor = 4;
-    }
-
-    // 2. Graph geometry
-    const graphH = low ? 150 : (st.hasSlip && narrow ? 160 : 196);
-    const yGraphTop = yCursor;
-    const plotLeft = st.yMax >= 1000 ? 42 : 36;
-    const plotRight = w - 12;
-    const plotTop = yGraphTop + 10;
-    const plotBot = yGraphTop + graphH - 22;
-    const plotW = Math.max(60, plotRight - plotLeft);
-    const plotH = Math.max(60, plotBot - plotTop);
-
-    const X = st.xMax === 16
-      ? n => plotLeft + ((n - 0.5) / 16) * plotW
-      : n => plotLeft + (n / st.xMax) * plotW;
-    const Y = v => plotBot - (v / st.yMax) * plotH;
-
-    const clipId = "plotClip";
-    defs.append(svg("clipPath", { id: clipId }, svg("rect", { x: plotLeft, y: plotTop, width: plotW, height: plotH })));
-
-    // Background + horizontal guides
-    root.append(svg("rect", { x: plotLeft, y: plotTop, width: plotW, height: plotH, fill: "var(--paper)" }));
-    for (const v of [Math.round(st.yMax / 2), st.yMax]) {
-      root.append(svg("line", { x1: plotLeft, y1: Y(v), x2: plotRight, y2: Y(v), stroke: "var(--hair)", "stroke-width": 1 }));
-    }
-
-    const plotG = svg("g", { "clip-path": `url(#${clipId})` });
-    root.append(plotG);
-
-    // "Not yet" zone
-    const activeN0 = st.preview ? null : (st.check && st.check.showZone ? st.check.n0 : undefined);
-    if (!st.preview && st.check && st.check.showZone) {
-      if (activeN0 === null) {
-        plotG.append(svg("rect", { x: plotLeft, y: plotTop, width: plotW, height: plotH, fill: "url(#notYetHatch)" }));
-      } else if (activeN0 > 1) {
-        const zx = X(activeN0 - 0.5);
-        plotG.append(
-          svg("rect", { x: plotLeft, y: plotTop, width: Math.max(0, zx - plotLeft), height: plotH, fill: "url(#notYetHatch)" }),
-          svg("line", { x1: zx, y1: plotTop, x2: zx, y2: plotBot, stroke: "var(--muted)", "stroke-width": 1.6, "stroke-dasharray": "4 3" })
-        );
-      }
-    }
-
-    const upArrows = [];
-    const plates = [];
-
-    // Theta band (Step 3 end): price limit above, minimum fare below, shaded between
-    if (st.band) {
-      const b = st.band;
-      const startN = Math.max(0.5, b.n0 - 0.5);
-      const minPts = sampleCurve(b.minFn, startN, 16.5, 64, X, Y);
-      const capPts = sampleCurve(n => Math.min(b.capFn(n), st.yMax * 1.05), startN, 16.5, 64, X, Y);
-      const polyPts = [...capPts, ...minPts.slice().reverse()];
-      plotG.append(svg("polygon", {
-        points: pointsAttr(polyPts),
-        fill: "var(--band)", "fill-opacity": (0.9 * b.prog).toFixed(2)
-      }));
-
-      const fullCap = sampleCurve(b.capFn, 0.5, 16.5, 80, X, Y);
-      const fullMin = sampleCurve(b.minFn, 0.5, 16.5, 80, X, Y);
-      plotG.append(...curveLine(fullCap, "limit", b.prog), ...curveLine(fullMin, "min", b.prog));
-
-      const exCap = findTopExit(fullCap, st.yMax);
-      if (exCap !== null) upArrows.push({ x: X(exCap), col: LINE.limit.stroke });
-
-      const nCapL = chooseLabelN(b.capFn, 1, 16, st.yMax, 12);
-      const nMinL = chooseLabelN(b.minFn, 1, 16, st.yMax, 14);
-      plates.push({ x: X(nCapL), y: Y(b.capFn(nCapL)) - 13, text: b.capLabel, col: LINE.limit.stroke });
-      const minGap = Y(b.minFn(nMinL)) - Y(st.fareFn(nMinL));
-      plates.push({ x: X(nMinL), y: Y(b.minFn(nMinL)) + (minGap > 36 ? -13 : 15), text: b.minLabel, col: LINE.min.stroke });
-    }
-
-    // Fare curve T(n)
-    const xStart = st.xMax === 16 ? 0.5 : 0;
-    const xEnd = st.xMax === 16 ? 16.5 : st.xMax;
-    const farePts = sampleCurve(st.fareFn, xStart, xEnd, 96, X, Y);
-    plotG.append(svg("polyline", { points: pointsAttr(farePts), fill: "none", stroke: "var(--ink)", "stroke-width": 3, "stroke-linejoin": "round" }));
-    const exFare = findTopExit(farePts, st.yMax);
-    if (exFare !== null) upArrows.push({ x: X(exFare), col: "var(--ink)" });
-
-    /* labels sit on the side of their line that faces away from the other line */
-    if (st.mode === "root") {
-      /* far right, above the line: the fare is the top line there for every c on the slider */
-      const nFareL = 102;
-      plates.push({ x: clamp(X(nFareL), plotLeft + 46, plotRight - 46), y: Y(st.fareFn(nFareL)) - 17, text: "fare T(n)", col: "var(--ink)" });
-    } else {
-      const nFareL = chooseLabelN(st.fareFn, 1, 16, st.yMax, 12);
-      const other = st.band ? null : (st.preview || st.curve);
-      const dy = !other ? 0 : other.fn(nFareL) >= st.fareFn(nFareL) ? 15 : -13;
-      plates.push({ x: X(nFareL), y: Y(st.fareFn(nFareL)) + dy, text: "fare T(n)", col: "var(--ink)" });
-    }
-    const sideOf = (fn, n) => {
-      if (fn(n) >= st.fareFn(n)) return -13;
-      return Y(fn(n)) - Y(st.fareFn(n)) > 36 ? -13 : 15;
+  };
+  // without a receipt: the price and the limit as two plates
+  const plates = C => [["Price T(n)", st.name, "#FFF1B8", "var(--ink)"], ["Limit", st.curve ? st.curve.name.replace("limit ", "") : "c · n²", "var(--paper)", "var(--cap)"]].map(([a, b, fill, c], i) => {
+    const w = (C - 93) / 2, x = 44 + i * (w + 5);
+    return box(x, 3, w, 40, 6, fill, "stroke:" + c + ";stroke-width:2") + txt(x + w / 2, 18, 12, a, {w:600, c}) + txt(x + w / 2, 35, 13.5, b, {c});
+  }).join("");
+  const draw = place(S, C => {
+    const H = tall(), roadY = H - 30, bottom = roadY - 7, left = 40, right = C - 74, wid = right - left, sq = wid / N;
+    const nums = bottom - 6, boxes = nums - 28, plotB = st.root ? nums - 34 : boxes - 19, plotT = top0 + 13;
+    const xmax = st.root ? 120 : N, X = n => st.root ? left + n / 120 * wid : left + (n - .5) * sq, Y = v => plotB - v / st.ymax * (plotB - plotT);
+    let s = box(-400, roadY - 11, C + 800, 13, 0, "#A9ABB0", NONE) + box(-400, roadY, C + 800, 80, 0, "var(--road)", NONE);
+    const py = top0 + 16 - (paper ? 12 : 0);
+    s += person(st.left, 21, py, .86) + person("inspector", C - 21, py, .86);
+    s += box(3, top0 + 3, C - 6, bottom - top0 - 3, 6, "var(--panel)", "stroke:var(--ink);stroke-width:2.5");
+    s += paper ? receipt(C) : plates(C);
+    s += '<clipPath id="' + id + '"><rect x="' + left + '" y="' + plotT + '" width="' + (wid + 1) + '" height="' + (plotB - plotT + 2) + '"/></clipPath>';
+    for (const v of [.5, 1]) s += rule(left, Y(v * st.ymax), right, Y(v * st.ymax), "var(--hair)", 1.5);
+    const line = f => { let d = ""; const a = st.root ? 0 : 1, m = 60; for (let i = 0; i <= m; i++){ const n = a + (xmax + (st.root ? 0 : .5) - a) * i / m, v = f(n); d += (i ? "L" : "M") + X(n).toFixed(1) + " " + Y(Math.min(v, st.ymax * 1.5)).toFixed(1); } return d; };
+    const stroke = (d, c, w, dash) => '<path d="' + d + '" style="fill:none;stroke:' + c + ";stroke-width:" + w + ";stroke-linejoin:round" + (dash ? ";stroke-dasharray:" + dash : "") + '"/>';
+    let art = "";
+    if (st.zone && st.n0 && st.reveal >= N) art += box(X(st.n0) - sq / 2, plotT, right - X(st.n0) + sq, plotB - plotT, 0, "var(--good-bg)", NONE);
+    const named = [];
+    const curve = (f, name, c, dash) => {
+      art += stroke(line(f), c, 3.5, dash);
+      let exit = 0;
+      for (let n = 1; n <= xmax; n += .1) if (f(n) > st.ymax){ exit = n; break; }
+      named.push(exit && exit < xmax * .93 ? {x:X(exit) - 14, y:plotT + 11, name, c, end:true} : {x:right + 6, y:Y(Math.min(st.ymax, f(xmax))) + 4, name, c});
     };
-
-    // Step 4: price limit c·√n and the part of the fare that is over it
-    if (st.mode === "root" && st.rootC !== null) {
-      const c = st.rootC;
-      const capFn = n => c * Math.sqrt(n);
-      const capPts = sampleCurve(capFn, 0, 120, 120, X, Y);
-      plotG.append(...curveLine(capPts, "limit"));
-      const exCap = findTopExit(capPts, st.yMax);
-      if (exCap !== null) upArrows.push({ x: X(exCap), col: LINE.limit.stroke });
-
-      const brk = firstOverRoot(c);
-      if (brk !== null) {
-        const bx1 = X(brk), by1 = Y(st.fareFn(brk));
-        const bx2 = X(120), by2 = Y(st.fareFn(120));
-        plotG.append(svg("line", { x1: bx1, y1: by1, x2: bx2, y2: by2, stroke: "var(--bad)", "stroke-width": 3.4 }));
-
-        const dx = bx2 - bx1, dy = by2 - by1, len = Math.hypot(dx, dy);
-        if (len > 6) {
-          const ux = dx / len, uy = dy / len;
-          let d = "";
-          for (let s = 10; s < len - 4; s += 12) {
-            const px = bx1 + ux * s, py = by1 + uy * s;
-            d += `M${(px - 3.2).toFixed(1)} ${(py - 3.2).toFixed(1)}L${(px + 3.2).toFixed(1)} ${(py + 3.2).toFixed(1)}M${(px + 3.2).toFixed(1)} ${(py - 3.2).toFixed(1)}L${(px - 3.2).toFixed(1)} ${(py + 3.2).toFixed(1)}`;
-          }
-          if (d) plotG.append(svg("path", { d, stroke: "var(--bad)", "stroke-width": 1.6, "stroke-linecap": "round" }));
-        }
-
-        const cx = clamp(bx1, plotLeft + 5, plotRight - 5);
-        const cy = clamp(by1, plotTop + 5, plotBot - 5);
-        plotG.append(svg("circle", { cx, cy, r: 4.5, fill: "var(--bad)", stroke: "var(--paper)", "stroke-width": 1.6 }));
-        /* the break point itself is named in the list under the graph */
+    if (st.band){
+      let d = ""; const a = [], b = [];
+      for (let i = 0; i <= 40; i++){ const n = st.n0 + (N + .5 - st.n0) * i / 40; a.push(X(n).toFixed(1) + " " + Y(Math.min(14 * n * n, st.ymax * 1.5)).toFixed(1)); b.unshift(X(n).toFixed(1) + " " + Y(n * n).toFixed(1)); }
+      d = "M" + a.concat(b).join("L") + "Z";
+      art += '<path d="' + d + '" style="fill:var(--mark);opacity:' + .45 * st.grow + '"/>';
+      curve(n => n * n, "lowest n²", "var(--low)"); curve(n => 14 * n * n, "limit 14n²", "var(--cap)");
+    }
+    if (st.curve && !st.band) curve(st.curve.f, st.curve.name, st.curve.c || "var(--cap)");
+    art += stroke(line(st.T), "var(--ink)", 6) + stroke(line(st.T), "var(--mark)", 3);
+    if (st.wrong) curve(st.wrong.f, st.wrong.name, RED, "7 4");
+    named.push({x:right + 6, y:Y(Math.min(st.ymax, st.T(xmax))) + 4, name:"T(n)", c:"var(--ink)"});
+    // red: where the price is over the limit
+    if (st.root && st.c){ const b = breaks(st.c); if (b){ let d = ""; for (let n = b; n <= 120; n += 4) d += (d ? "L" : "M") + X(n).toFixed(1) + " " + Y(st.T(n)).toFixed(1); art += stroke(d, RED, 4.5); } }
+    s += '<g clip-path="url(#' + id + ')">' + art + "</g>" + rule(left, plotT, left, plotB, "var(--ink)", 2) + rule(left, plotB, right, plotB, "var(--ink)", 2);
+    for (const v of [0, .5, 1]) s += txt(left - 4, Y(v * st.ymax) + 4.5, 12, String(v * st.ymax), {a:"end", w:600});
+    const side = named.filter(t => !t.end).sort((a, b) => a.y - b.y), over = named.filter(t => t.end).sort((a, b) => a.x - b.x);
+    for (let i = 1; i < side.length; i++) side[i].y = Math.max(side[i].y, side[i - 1].y + 14);
+    for (let i = side.length - 1, y = plotB + 4; i >= 0; i--, y -= 14) side[i].y = Math.min(side[i].y, y);
+    side.forEach(t => { s += halo(t.x, t.y, 12.5, t.name, t.c); });
+    over.forEach((t, i) => { s += txt(t.x, t.y + i * 14, 12.5, t.name, {a:"end", c:t.c}).replace('style="', 'style="stroke:var(--panel);stroke-width:4px;paint-order:stroke;'); });
+    if (st.zone && st.reveal >= N && (st.n0 > 1 || !st.n0)){
+      if (st.n0) s += rule(X(st.n0) - sq / 2, plotT, X(st.n0) - sq / 2, plotB, "var(--good)", 2.5, "6 4") + plate(Math.max(left + 32, X(st.n0) - sq / 2), plotT + (st.band ? 26 : st.n0 > 9 ? 27 : 9), "n₀ = " + st.n0, {line:"var(--good)", ink:"var(--good)"});
+      else s += plate(left + wid * .3, plotT + 14, "never", {line:RED, ink:RED});
+    }
+    if (st.root){
+      for (const n of [0, 20, 40, 60, 80, 100, 120]) s += txt(X(n), plotB + 13, 12, String(n), {w:600});
+      s += txt(right + 22, plotB + 13, 13, "n", {a:"start"});
+      // where each limit broke
+      const cw = (C - 80) / 5.25, y = nums - 13;
+      s += txt(11, y + 13, 12, "c → over", {a:"start", w:600, c:"var(--muted)"});
+      ROOTS.forEach((c, i) => { const x = 63 + i * cw, wide = i === 4 ? cw * 1.25 : cw, on = c <= st.maxC, cur = c === st.c; s += box(x + 1, y, wide - 2, 18, 4, cur ? "#FFF1B8" : "var(--paper)", "stroke:" + (on ? "var(--ink)" : "var(--hair)") + ";stroke-width:" + (cur ? 2 : 1.2) + (on ? "" : ";stroke-dasharray:4 3")) + (on ? txt(x + wide / 2, y + 13, 12, c + "→" + breaks(c), {w:600}) : ""); });
+    } else {
+      const k = st.wrong || st.check;
+      s += txt(left + wid / 2 + 14, boxes - 5, 12.5, k ? k.label : "", {c:st.wrong ? RED : undefined});
+      for (let n = 1; n <= N; n++){
+        const x = left + (n - 1) * sq, shown = k && k.ok && n <= st.reveal && !(st.band && n < st.n0), good = shown && k.ok(n), cx = x + sq / 2, cy = boxes + 8;
+        s += box(x + .8, boxes, sq - 1.6, 16, 3, !shown ? "var(--paper)" : good ? "var(--good-bg)" : "#FBE1DC", "stroke:" + (!shown ? "#A9A493" : good ? "var(--good)" : "var(--bad)") + ";stroke-width:1.2" + (shown ? "" : ";stroke-dasharray:3 2"));
+        if (shown) s += path(good ? "M" + (cx - 3.4) + " " + cy + "l2.4 3l4.4 -6" : "M" + (cx - 2.8) + " " + (cy - 2.8) + "l5.6 5.6m0 -5.6l-5.6 5.6", "none", "stroke:" + (good ? "var(--good)" : "var(--bad)") + ";stroke-width:2;stroke-linecap:round");
       }
-      /* label the price limit away from the break point */
-      const brkAt = firstOverRoot(c);
-      const nCapL = brkAt !== null && brkAt > 70 ? 55 : 92;
-      plates.push({ x: clamp(X(nCapL), plotLeft + 60, plotRight - 60), y: Y(capFn(nCapL)) + (capFn(nCapL) >= st.fareFn(nCapL) ? -15 : 16), text: `price limit ${c}√n`, col: LINE.limit.stroke });
+      for (const n of [1, 4, 8, 12, 16]) s += txt(left + (n - .5) * sq, nums, 12, String(n), {w:600});
+      s += txt(right + 22, nums, 13, "n", {a:"start"});
     }
-
-    // The proof line, the price limit (steps 1, 2, 5) or the minimum fare (step 3)
-    if (st.curve && !st.band) {
-      const kind = curveKind();
-      const cPts = sampleCurve(st.curve.fn, 0.5, 16.5, 80, X, Y);
-      plotG.append(...curveLine(cPts, kind));
-      const exC = findTopExit(cPts, st.yMax);
-      if (exC !== null) upArrows.push({ x: X(exC), col: LINE[kind].stroke });
-      const nL = chooseLabelN(st.curve.fn, 1, 16, st.yMax, 12);
-      plates.push({ x: X(nL), y: Y(st.curve.fn(nL)) + sideOf(st.curve.fn, nL), text: st.curve.label, col: LINE[kind].stroke });
-    }
-
-    // The student's wrong choice, in red
-    if (st.preview) {
-      const pPts = sampleCurve(st.preview.fn, 0.5, 16.5, 80, X, Y);
-      plotG.append(...curveLine(pPts, "wrong"));
-      const exP = findTopExit(pPts, st.yMax);
-      if (exP !== null) upArrows.push({ x: X(exP), col: "var(--bad)" });
-      const nL = chooseLabelN(st.preview.fn, 1, 16, st.yMax, 12);
-      plates.push({ x: X(nL), y: Y(st.preview.fn(nL)) + sideOf(st.preview.fn, nL), text: st.preview.label, col: "var(--bad)" });
-    }
-
-    // Axes & ticks
-    root.append(
-      svg("line", { x1: plotLeft, y1: plotTop, x2: plotLeft, y2: plotBot, stroke: "var(--ink)", "stroke-width": 2 }),
-      svg("line", { x1: plotLeft, y1: plotBot, x2: plotRight, y2: plotBot, stroke: "var(--ink)", "stroke-width": 2 })
-    );
-
-    const xTicks = st.xMax === 16 ? [1, 4, 8, 12, 16] : [0, 20, 40, 60, 80, 100, 120];
-    for (const n of xTicks) {
-      const tx = X(n);
-      root.append(
-        svg("line", { x1: tx, y1: plotBot, x2: tx, y2: plotBot + 4, stroke: "var(--ink)", "stroke-width": 1.5 }),
-        svg("text", { x: clamp(tx, plotLeft + 6, plotRight - 8), y: plotBot + 17, "font-size": 12 }, String(n))
-      );
-    }
-
-    for (const v of [0, Math.round(st.yMax / 2), st.yMax]) {
-      const ty = Y(v);
-      root.append(
-        svg("line", { x1: plotLeft - 4, y1: ty, x2: plotLeft, y2: ty, stroke: "var(--ink)", "stroke-width": 1.5 }),
-        svg("text", { x: plotLeft - 6, y: clamp(ty + 4, plotTop + 10, plotBot + 3), "font-size": 12, style: "text-anchor:end" }, String(v))
-      );
-    }
-
-    // Top-exit "↑" markers
-    for (const a of upArrows) {
-      root.append(svg("text", {
-        x: clamp(a.x, plotLeft + 8, plotRight - 8), y: plotTop + 12,
-        "font-size": 13, fill: a.col
-      }, "↑"));
-    }
-
-    // Zone plate (n₀ = ... or never)
-    if (!st.preview && st.check && st.check.showZone) {
-      if (activeN0 === null) {
-        plate(root, plotLeft + plotW / 2, plotTop + 20, "never", "var(--bad)", "var(--bad-bg)", fontPlate);
-      } else if (activeN0 > 1) {
-        const zx = clamp(X(activeN0 - 0.5), plotLeft + 34, plotRight - 36);
-        plate(root, zx, plotTop + 18, `n₀ = ${activeN0}`, "var(--muted)", "var(--paper)", fontPlate);
-      }
-    }
-
-    // Separate & draw curve plates (keep >= 22 px between centres vertically)
-    for (const p of plates) {
-      const pw = Math.max(32, measure(p.text, fontPlate) + 14);
-      p.x = clamp(p.x, plotLeft + pw / 2 + 4, plotRight - pw / 2 - 4);
-      p.y = clamp(p.y, plotTop + 14, plotBot - 14);
-    }
-    plates.sort((a, b) => a.y - b.y);
-    for (let i = 1; i < plates.length; i++) {
-      const prev = plates[i - 1], cur = plates[i];
-      if (Math.abs(cur.x - prev.x) < 110 && cur.y - prev.y < 23) {
-        cur.y = prev.y + 23;
-      }
-    }
-    for (let i = plates.length - 1; i >= 0; i--) {
-      if (plates[i].y > plotBot - 13) plates[i].y = plotBot - 13;
-      if (i > 0 && Math.abs(plates[i].x - plates[i - 1].x) < 110 && plates[i].y - plates[i - 1].y < 23) {
-        plates[i - 1].y = Math.max(plotTop + 13, plates[i].y - 23);
-      }
-    }
-    for (const p of plates) {
-      plate(root, p.x, p.y, p.text, p.col, "var(--paper)", fontPlate);
-    }
-
-    yCursor = yGraphTop + graphH;
-
-    // 3. Check row (Steps 1, 2, 3, 5) or Break list (Step 4)
-    if (st.mode === "root") {
-      const twoRows = w < 540;
-      const listH = twoRows ? 88 : 54;
-      const ly = yCursor + 4;
-      root.append(
-        svg("line", { x1: 8, y1: ly, x2: w - 8, y2: ly, stroke: "var(--hair)", "stroke-width": 1.4 }),
-        svg("text", { x: w / 2, y: ly + 16, "font-size": 12.5, style: "fill:var(--muted)" }, "price limit c → over from n")
-      );
-      const rows = twoRows ? [ROOT_CS.slice(0, 3), ROOT_CS.slice(3)] : [ROOT_CS];
-      /* every chip has the same width, so every chip uses the same wording */
-      const gap = 6;
-      const perRow = twoRows ? 3 : 5;
-      const pw = Math.min(twoRows ? 180 : 196, (w - 16 - gap * (perRow - 1)) / perRow);
-      rows.forEach((rowList, rIdx) => {
-        const count = rowList.length;
-        const totalW = count * pw + (count - 1) * gap;
-        const startX = (w - totalW) / 2;
-        const py = ly + 23 + rIdx * 31;
-        const ph = 26;
-        rowList.forEach((val, idx) => {
-          const px0 = startX + idx * (pw + gap);
-          if (val > st.rootMaxC) {
-            root.append(svg("rect", {
-              x: px0, y: py, width: pw, height: ph, rx: 5,
-              fill: "none", stroke: "var(--hair)", "stroke-width": 1.5, "stroke-dasharray": "4 3"
-            }));
-          } else {
-            const brk = firstOverRoot(val);
-            const isCur = st.rootC === val;
-            const txt = pw >= 176 ? `c = ${val} → over from n = ${brk}`
-              : pw >= 112 ? `c = ${val} → n = ${brk}`
-              : `c = ${val} → ${brk}`;
-            root.append(
-              svg("rect", {
-                x: px0, y: py, width: pw, height: ph, rx: 5,
-                fill: isCur ? "var(--soft)" : "var(--paper)",
-                stroke: "var(--ink)", "stroke-width": isCur ? 3 : 1.5
-              }),
-              svg("text", { x: px0 + pw / 2, y: py + 17.5, "font-size": 12.5 }, txt)
-            );
-          }
-        });
-      });
-      yCursor = ly + listH;
-    } else if (st.check) {
-      const activeChk = st.preview
-        ? { label: st.preview.checkLabel, shortLabel: st.preview.shortCheckLabel, res: st.preview.res, reveal: st.preview.reveal, n0: null, showZone: false, hatchOnlyBeforeN0: false }
-        : st.check;
-
-      const labelY = yCursor + 15;
-      const lblFont = narrow ? 12.5 : 13;
-      const fullW = activeChk.label.length * (lblFont * 0.54);
-      const shownLabel = fullW > w - 16 ? activeChk.shortLabel : activeChk.label;
-      root.append(svg("text", {
-        x: w / 2, y: labelY, "font-size": lblFont,
-        fill: st.preview ? "var(--bad)" : "var(--ink)"
-      }, shownLabel));
-
-      const gap = 2;
-      const canAlignPlot = (plotW - 15 * gap) / 16 >= 16;
-      const rowLeft = canAlignPlot ? plotLeft : 6;
-      const rowW = canAlignPlot ? plotW : Math.max(16 * 16 + 15 * gap, w - 12);
-      const sqW = (rowW - 15 * gap) / 16;
-      const sqH = narrow || low ? 20 : 22;
-      const sqY = labelY + 7;
-
-      for (let i = 0; i < 16; i++) {
-        const n = i + 1;
-        const sx = rowLeft + i * (sqW + gap);
-        const cx = sx + sqW / 2;
-        const cy = sqY + sqH / 2;
-        const isNotYet = !st.preview && activeChk.showZone && (activeChk.n0 === null || n < activeChk.n0);
-
-        if (activeChk.hatchOnlyBeforeN0 && isNotYet) {
-          root.append(svg("rect", {
-            x: sx, y: sqY, width: sqW, height: sqH, rx: 3,
-            fill: "url(#notYetHatch)", stroke: "var(--muted)", "stroke-width": 1.4
-          }));
-        } else if (!activeChk.res || i >= activeChk.reveal) {
-          root.append(
-            svg("rect", {
-              x: sx, y: sqY, width: sqW, height: sqH, rx: 3,
-              fill: "var(--panel)", stroke: "var(--muted)", "stroke-width": 1.3, "stroke-dasharray": "3 2"
-            }),
-            svg("text", { x: cx, y: cy + 4, "font-size": 12, fill: "var(--muted)" }, "?")
-          );
-        } else if (activeChk.res[i]) {
-          root.append(
-            svg("rect", {
-              x: sx, y: sqY, width: sqW, height: sqH, rx: 3,
-              fill: "var(--good-bg)", stroke: "var(--good)", "stroke-width": 1.5
-            }),
-            ...(isNotYet ? [svg("rect", { x: sx + 1, y: sqY + 1, width: sqW - 2, height: sqH - 2, rx: 2, fill: "url(#notYetHatch)", opacity: 0.55 })] : []),
-            svg("path", {
-              d: `M${(cx - 4).toFixed(1)} ${(cy + 0.5).toFixed(1)}L${(cx - 1).toFixed(1)} ${(cy + 3.5).toFixed(1)}L${(cx + 4.5).toFixed(1)} ${(cy - 3.5).toFixed(1)}`,
-              fill: "none", stroke: "var(--good)", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round"
-            })
-          );
-        } else {
-          root.append(
-            svg("rect", {
-              x: sx, y: sqY, width: sqW, height: sqH, rx: 3,
-              fill: "var(--bad-bg)", stroke: "var(--bad)", "stroke-width": 1.5
-            }),
-            ...(isNotYet ? [svg("rect", { x: sx + 1, y: sqY + 1, width: sqW - 2, height: sqH - 2, rx: 2, fill: "url(#notYetHatch)", opacity: 0.55 })] : []),
-            svg("path", {
-              d: `M${(cx - 3.5).toFixed(1)} ${(cy - 3.5).toFixed(1)}L${(cx + 3.5).toFixed(1)} ${(cy + 3.5).toFixed(1)}M${(cx + 3.5).toFixed(1)} ${(cy - 3.5).toFixed(1)}L${(cx - 3.5).toFixed(1)} ${(cy + 3.5).toFixed(1)}`,
-              fill: "none", stroke: "var(--bad)", "stroke-width": 2, "stroke-linecap": "round"
-            })
-          );
-        }
-
-        if (n === 1 || n === 4 || n === 8 || n === 12 || n === 16) {
-          root.append(svg("text", { x: cx, y: sqY + sqH + 14, "font-size": 12, fill: "var(--muted)" }, String(n)));
-        }
-      }
-      yCursor = sqY + sqH + 20;
-    }
-
-    root.setAttribute("height", yCursor);
-    root.setAttribute("viewBox", `0 0 ${w} ${yCursor}`);
-    $("host").replaceChildren(root);
-    updateLegend();
-  }
-
-  return {
-    clear() {
-      animToken++;
-      stopAnim(false);
-      st = freshState();
-      legendKey = "";
-      $("host").replaceChildren();
-      $("legend").replaceChildren();
-    },
-    redraw() {
-      if (st.active) draw();
-    },
-    init(opts) {
-      stopAnim(false);
-      st = freshState();
-      legendKey = "";
-      st.active = true;
-      st.mode = opts.mode;
-      st.hasSlip = Boolean(opts.hasSlip);
-      st.maxLines = opts.maxLines || 4;
-      st.fareHeader = opts.fareHeader;
-      st.fareFn = opts.fareFn;
-      st.xMax = opts.xMax || 16;
-      st.yMax = opts.yMax || 1000;
-      if (opts.mode !== "root") {
-        st.check = {
-          label: opts.checkLabel || "",
-          shortLabel: opts.shortLabel || "Does this move hold?",
-          res: null,
-          reveal: 0,
-          n0: null,
-          showZone: Boolean(opts.showZone),
-          hatchOnlyBeforeN0: false
-        };
-      }
-      updateLegend();
-      draw();
-      return Promise.resolve();
-    },
-    cap(c) {
-      st.preview = null;
-      const fn = n => c * n * n;
-      const res = checkRow(n => st.fareFn(n) <= fn(n));
-      const n0 = computeN0(res);
-      const cn = c === 1 ? "n²" : `${c}n²`;   // write n², not 1n²
-      st.curve = { fn, label: `price limit ${cn}` };
-      st.check = {
-        label: `Fare ≤ ${cn}?`,
-        shortLabel: "Is the fare ≤ the price limit?",
-        res,
-        reveal: 16,
-        n0,
-        showZone: true,
-        hatchOnlyBeforeN0: false
+    const tx = X(Math.max(st.root ? 8 : 1, Math.min(st.at, xmax)));
+    s += rule(-400, H - 5, C + 400, H - 5, "#FFFFFF", 1.6, "12 10") + taxi(tx, H - 5, st.left === "newdriver" ? "#8FD0B5" : "var(--mark)", .9);
+    st.fresh = -1;
+    const k = st.wrong || st.check, seen = k && k.ok && st.reveal >= N ? Array.from({length:N}, (_, i) => i + 1).filter(n => !k.ok(n)) : null;
+    const label = (st.lines.length ? "Receipt: " + st.lines.map(l => l.t + (l.tag ? ", " + l.tag : "")).join("; ") + ". " : "") + "Graph of the price " + st.name + (st.band ? " between n² and 14n²" : st.curve ? " and " + st.curve.name : "") + ". " +
+      (st.root ? ROOTS.filter(c => c <= st.maxC).map(c => "Limit " + c + "√n: over from n = " + breaks(c)).join(". ") : seen ? k.label + " " + (seen.length ? "Not true for n = " + seen.join(", ") : "True for n = 1 to 16") : "Not checked yet") + (st.impossible ? ". Impossible" : "");
+    return [s, H, label.replace(/</g, "less than")];
+  }, tall);
+  let stop = null;
+  // numbers in st glide to new values
+  const glide = (goal, ms) => {
+    if (stop) stop();
+    if (calm()){ Object.assign(st, goal); draw(); return Promise.resolve(); }
+    const from = {}, t0 = performance.now();
+    for (const k in goal) from[k] = st[k];
+    return new Promise(ok => {
+      let over = false;
+      const end = () => { over = true; stop = null; Object.assign(st, goal); if (S.el.isConnected){ draw(); ok(); } };
+      stop = end;
+      const tick = now => {
+        if (over || !S.el.isConnected) return;
+        const t = Math.min(1, Math.max(0, (now - t0) / ms));
+        if (t >= 1) return end();
+        for (const k in goal) st[k] = from[k] + (goal[k] - from[k]) * t;
+        draw(); requestAnimationFrame(tick);
       };
-      updateLegend();
-      draw();
-      return Promise.resolve();
-    },
-    addLine(opts) {
-      stopAnim(true);
-      st.preview = null;
-      st.slipLines.push({
-        text: opts.text,
-        tag: opts.tag || "",
-        shortTag: opts.shortTag || ""
-      });
-      if (opts.tagUpdate) {
-        const idx = opts.tagUpdate.index;
-        if (st.slipLines[idx]) {
-          st.slipLines[idx].tag = opts.tagUpdate.tag;
-          st.slipLines[idx].shortTag = opts.tagUpdate.shortTag || "";
-        }
-      }
-      const idx = st.slipLines.length - 1;
-      if (opts.curveFn) {
-        st.curve = { fn: opts.curveFn, label: opts.curveLabel };
-      }
-
-      let flipCheck = false;
-      if (opts.checkLabel) {
-        if (opts.holdCheck) {
-          st.check = {
-            label: opts.checkLabel,
-            shortLabel: "Does this move hold?",
-            res: null,
-            reveal: 0,
-            n0: null,
-            showZone: false,
-            hatchOnlyBeforeN0: false
-          };
-        } else if (opts.okFn) {
-          const res = checkRow(opts.okFn);
-          const n0 = computeN0(res);
-          st.check = {
-            label: opts.checkLabel,
-            shortLabel: "Does this move hold?",
-            res,
-            reveal: 0,
-            n0,
-            showZone: Boolean(opts.showZone),
-            hatchOnlyBeforeN0: false
-          };
-          flipCheck = true;
-        }
-      }
-
-      updateLegend();
-      if (calm) {
-        st.slipAnimIdx = -1;
-        st.slipAnimProg = 1;
-        if (st.check && st.check.res) st.check.reveal = 16;
-        draw();
-        return Promise.resolve();
-      }
-      st.slipAnimIdx = idx;
-      st.slipAnimProg = 0;
-      const dur = flipCheck ? 700 : 400;
-      return tween(
-        dur,
-        t => {
-          st.slipAnimProg = Math.min(1, t * (dur / 400));
-          if (flipCheck) {
-            const ct = Math.max(0, (t - 0.15) / 0.85);
-            st.check.reveal = Math.min(16, Math.floor(ct * 16.99));
-          }
-        },
-        () => {
-          st.slipAnimIdx = -1;
-          st.slipAnimProg = 1;
-          if (flipCheck) st.check.reveal = 16;
-        },
-        true
-      );
-    },
-    revealCheck(opts) {
-      stopAnim(true);
-      st.preview = null;
-      if (opts.tagIndex !== undefined && st.slipLines[opts.tagIndex]) {
-        st.slipLines[opts.tagIndex].tag = opts.tag;
-        st.slipLines[opts.tagIndex].shortTag = opts.shortTag || "";
-      }
-      const res = checkRow(opts.okFn);
-      const n0 = computeN0(res);
-      st.check = {
-        label: opts.checkLabel,
-        shortLabel: "Does this move hold?",
-        res,
-        reveal: calm ? 16 : 0,
-        n0,
-        showZone: Boolean(opts.showZone),
-        hatchOnlyBeforeN0: false
-      };
-      updateLegend();
-      if (calm) {
-        draw();
-        return Promise.resolve();
-      }
-      return tween(
-        480,
-        t => { st.check.reveal = Math.min(16, Math.floor(t * 16.99)); },
-        () => { st.check.reveal = 16; },
-        true
-      );
-    },
-    preview(opts) {
-      stopAnim(true);
-      if (!opts) {
-        st.preview = null;
-        draw();
-        return Promise.resolve();
-      }
-      const res = checkRow(opts.okFn);
-      st.preview = {
-        fn: opts.fn,
-        label: opts.label,
-        checkLabel: opts.checkLabel,
-        shortCheckLabel: "Does this move hold?",
-        res,
-        reveal: calm ? 16 : 0
-      };
-      if (calm) {
-        draw();
-        return Promise.resolve();
-      }
-      return tween(
-        480,
-        t => { if (st.preview) st.preview.reveal = Math.min(16, Math.floor(t * 16.99)); },
-        () => { if (st.preview) st.preview.reveal = 16; },
-        true
-      );
-    },
-    thetaBand(opts) {
-      stopAnim(true);
-      st.preview = null;
-      st.curve = null;
-      const res = checkRow(opts.okFn);
-      st.band = {
-        capFn: opts.capFn,
-        capLabel: opts.capLabel,
-        minFn: opts.minFn,
-        minLabel: opts.minLabel,
-        n0: opts.n0,
-        prog: calm ? 1 : 0
-      };
-      st.check = {
-        label: opts.checkLabel,
-        shortLabel: "Does this move hold?",
-        res,
-        reveal: 16,
-        n0: opts.n0,
-        showZone: true,
-        hatchOnlyBeforeN0: true
-      };
-      updateLegend();
-      if (calm) {
-        draw();
-        return Promise.resolve();
-      }
-      return tween(
-        700,
-        e => { st.band.prog = e; },
-        () => { st.band.prog = 1; }
-      );
-    },
-    root(c) {
-      st.preview = null;
-      st.rootC = c;
-      st.rootMaxC = Math.max(st.rootMaxC, c);
-      updateLegend();
-      draw();
-      return Promise.resolve();
-    },
-    impossible() {
-      stopAnim(true);
-      st.impossible = true;
-      if (calm) {
-        st.strikeProg = 1;
-        draw();
-        return Promise.resolve();
-      }
-      st.strikeProg = 0;
-      return tween(
-        400,
-        e => { st.strikeProg = e; },
-        () => { st.strikeProg = 1; }
-      );
-    }
+      requestAnimationFrame(tick);
+    });
   };
-})();
+  const start = ok => { for (let n = N, a = 0; n >= 0; n--) if (!n || !ok(n)) return n === N ? 0 : n + 1; };
+  // the taxi drives along and every n gets its ✓ or ✕
+  const run = (k, zone) => { st.reveal = 0; st.at = 1; st.n0 = start(k.ok); st.zone = !!zone; return glide({reveal:N, at:N}, 1200); };
+  draw();
+  return {
+    st, draw,
+    limit:(c, name) => { const f = n => c * n * n; Object.assign(st, {curve:{f, name:"limit " + name}, check:{label:"T(n) ≤ " + name + "?", ok:n => st.T(n) <= f(n)}, reveal:N, zone:true}); st.n0 = start(st.check.ok); st.at = st.n0 || N; draw(); },
+    root:c => { Object.assign(st, {c, maxC:Math.max(st.maxC, c), at:breaks(c), curve:{f:n => c * Math.sqrt(n), name:"limit " + c + "√n"}}); draw(); },
+    // one more line on the receipt. o: curve, check, wait (the check comes later)
+    line:(t, tag, o) => {
+      o = o || {}; st.wrong = null; st.lines.push({t, tag}); st.fresh = st.lines.length - 1;
+      if (o.curve) st.curve = o.curve;
+      if (o.check){ st.check = o.wait ? {label:o.check.label} : o.check; st.reveal = 0; st.zone = false; }
+      draw();
+      return o.check && !o.wait ? run(o.check) : pause(S, 700);
+    },
+    check:(k, o) => { st.wrong = null; st.check = k; if (o && o.tag) st.lines[o.tag[0]].tag = o.tag[1]; return run(k, o && o.zone); },
+    // a wrong move: its red line and where it fails
+    wrong:(f, name, label, ok) => { st.wrong = {f, name, label, ok}; run(st.wrong); },
+    band:() => { st.wrong = null; Object.assign(st, {band:true, grow:0, zone:true, n0:2, check:{label:"n² ≤ T(n) ≤ 14n²?", ok:n => n * n <= st.T(n) && st.T(n) <= 14 * n * n}, reveal:N}); return glide({grow:1}, 800); },
+    set:g => { Object.assign(st, g); draw(); }
+  };
+}
 
-/* =====================================================================
-   THE STEPS
-   ===================================================================== */
-const STEPS = [
-  { title: "Pick a price limit", go: stepPick },
-  { title: "Prove the price limit", go: stepCapProof },
-  { title: "Prove the minimum fare", go: stepMinProof },
-  { title: "A price limit that can’t exist", go: stepNoCap },
-  { title: "Prove one yourself", go: stepYourself }
-];
 
-async function stepPick() {
-  rule("A price limit holds for every n ≥ n₀.", iconCap());
-  S.init({
-    mode: "cap",
-    hasSlip: false,
-    fareHeader: "T(n) = 2n² + 12n − 2",
-    fareFn: T1,
-    yMax: 1000,
-    showZone: true
-  });
-  feedback("plain", "n is the number of stops. The price limit is c · n²; you choose c.");
-  const s = slider({ label: "c", values: range(1, 14), start: 1, onMove: c => S.cap(c) });
-  task("Drag c up until the price limit holds from n = 1.");
+/* ==================================================================
+   STEP 1: choose c, and see where the limit starts to hold
+   ================================================================== */
+async function stepPick(S){
+  const P = proof(S, {T:T1, name:"2n² + 12n − 2"});
+  P.limit(1, sq(1));
+  const s = slider(S, {label:"c", values:range(1, 14), start:1, show:c => "c = " + c, move:c => P.limit(c, sq(c))});
+  S.task("Drag c up until the limit holds from n = 1.", "do");
   await s.reach(12);
-  feedback("plain", "From c = 12 it holds from n = 1. A smaller c starts later, or never.");
-  const r = await ask(
-    "Compare c = 3 and c = 12. What does a bigger c change?",
-    "The start comes earlier",
-    [
-      ["The start comes later", "Drag to c = 3: its check row turns ✓ only from n = 12. At c = 12 it starts at n = 1."],
-      ["The fare changes", "The fare line never moves. Only the price limit moves."]
-    ]
-  );
-  if (r === "how") { s.set(3); await pause(1100); s.set(12); }
-  feedback(r, "A bigger c lifts the limit above the fare sooner.");
-  finish("Bigger c, earlier start. A price limit is a pair: c and n₀.\nThe row stops at 16. Only a proof covers every n.");
-}
-
-async function stepCapProof() {
-  rule("Proving a limit: each move may only raise the line.", iconUp());
-  S.init({
-    mode: "proofCap",
-    hasSlip: true,
-    fareHeader: "T(n) = 2n² + 12n − 2",
-    fareFn: T1,
-    yMax: 1000,
-    checkLabel: "Fare ≤ …?"
-  });
-  feedback("plain", "If every line is at least the one above, the last line is a price limit.");
-  task("Watch: the first line is the fare itself.", "calm");
-  await S.addLine({ text: "T(n) = 2n² + 12n − 2", tag: "" });
-
-  let r = await ask(
-    "Move 1: which change raises the line?",
-    "Drop − 2",
-    [
-      ["Drop + 12n", "That takes away 12n, so the line goes down. ✕ at every n."],
-      ["Drop 2n²", "That takes away the biggest part. The line falls far below."]
-    ],
-    "",
-    opt => {
-      if (!opt) { S.preview(null); return; }
-      if (opt === "Drop + 12n") {
-        const fn = n => 2 * n * n - 2;
-        S.preview({ fn, label: "2n² − 2", checkLabel: "Fare ≤ 2n² − 2?", okFn: n => T1(n) <= fn(n) });
-      } else {
-        const fn = n => 12 * n - 2;
-        S.preview({ fn, label: "12n − 2", checkLabel: "Fare ≤ 12n − 2?", okFn: n => T1(n) <= fn(n) });
-      }
-    }
-  );
-  await S.addLine({
-    text: "≤ 2n² + 12n",
-    tag: "from n = 1",
-    curveFn: n => 2 * n * n + 12 * n,
-    curveLabel: "2n² + 12n",
-    checkLabel: "Fare ≤ 2n² + 12n?",
-    okFn: n => T1(n) <= 2 * n * n + 12 * n
-  });
-  feedback(r, "No more − 2, so the line went up by 2 at every n.");
-
-  r = await ask(
-    "Move 2: which replacement for 12n raises the line at every n from 1 on?",
-    "12n²",
-    [
-      ["12", "At n = 2, 12n is already 24, so 12 is lower. ✕ from n = 2."],
-      ["6n²", "At n = 1, 6n² is only 6, but 12n is 12. ✕ at n = 1."]
-    ],
-    "",
-    opt => {
-      if (!opt) { S.preview(null); return; }
-      if (opt === "12") {
-        const fn = n => 2 * n * n + 12;
-        S.preview({ fn, label: "2n² + 12", checkLabel: "2n² + 12n ≤ 2n² + 12?", okFn: n => 2 * n * n + 12 * n <= fn(n) });
-      } else {
-        const fn = n => 8 * n * n;
-        S.preview({ fn, label: "2n² + 6n²", checkLabel: "2n² + 12n ≤ 2n² + 6n²?", okFn: n => 2 * n * n + 12 * n <= fn(n) });
-      }
-    }
-  );
-  await S.addLine({
-    text: "≤ 2n² + 12n²",
-    tag: "from n = 1",
-    curveFn: n => 14 * n * n,
-    curveLabel: "2n² + 12n²",
-    checkLabel: "12n ≤ 12n²?",
-    okFn: n => 12 * n <= 12 * n * n
-  });
-  feedback(r, "12n² ≥ 12n for every n ≥ 1. (6n² works too, but only from n = 2.)");
-
-  r = await ask(
-    "Both parts have the shape n² now. What is 2n² + 12n²?",
-    "14n²",
-    [
-      ["24n²", "Add 2 and 12. Nothing is multiplied."],
-      ["14n⁴", "The shape stays n². Only the numbers in front are added."]
-    ]
-  );
-  await S.addLine({
-    text: "= 14n²",
-    tag: "",
-    curveFn: n => 14 * n * n,
-    curveLabel: "price limit 14n²",
-    checkLabel: "Fare ≤ 14n²?",
-    okFn: n => T1(n) <= 14 * n * n
-  });
-  feedback(r, "2n² + 12n² = 14n².");
-  finish("Price limit 14n² from n₀ = 1, so T(n) = O(n²). Any c that works is fine: 12 works too.");
-}
-
-async function stepMinProof() {
-  rule("Proving a minimum fare: each move may only lower the line.", iconDown());
-  S.init({
-    mode: "proofMin",
-    hasSlip: true,
-    fareHeader: "T(n) = 2n² + 12n − 2",
-    fareFn: T1,
-    yMax: 1000,
-    checkLabel: "… ≤ fare?"
-  });
-  feedback("plain", "A minimum fare stays at or below the fare from n₀ on. We write T(n) = Ω(n²), said “omega”.");
-  task("Watch: the first line is the fare itself.", "calm");
-  await S.addLine({ text: "T(n) = 2n² + 12n − 2", tag: "" });
-
-  let r = await ask(
-    "Move 1: which change lowers the line?",
-    "Drop + 12n",
-    [
-      ["Drop − 2", "Without − 2 the line goes up by 2. ✕ at every n."],
-      ["Raise 12n to 12n²", "From n = 2 on, 12n² is bigger than 12n, so the line goes up. ✕ from n = 2."]
-    ],
-    "",
-    opt => {
-      if (!opt) { S.preview(null); return; }
-      if (opt === "Drop − 2") {
-        const fn = n => 2 * n * n + 12 * n;
-        S.preview({ fn, label: "2n² + 12n", checkLabel: "2n² + 12n ≤ fare?", okFn: n => fn(n) <= T1(n) });
-      } else {
-        const fn = n => 14 * n * n - 2;
-        S.preview({ fn, label: "14n² − 2", checkLabel: "14n² − 2 ≤ fare?", okFn: n => fn(n) <= T1(n) });
-      }
-    }
-  );
-  await S.addLine({
-    text: "≥ 2n² − 2",
-    tag: "from n = 1",
-    curveFn: n => 2 * n * n - 2,
-    curveLabel: "2n² − 2",
-    checkLabel: "2n² − 2 ≤ fare?",
-    okFn: n => 2 * n * n - 2 <= T1(n)
-  });
-  feedback(r, "No more + 12n, so the line went down.");
-
-  r = await ask(
-    "We want only n² in the end. What can we subtract instead of 2?",
-    "n²",
-    [
-      ["1", "Subtracting 1 instead of 2 raises the line. ✕ at every n."],
-      ["2n²", "That is allowed: the line goes down. But 2n² − 2n² = 0, and a minimum fare of 0 tells us nothing."]
-    ],
-    "",
-    opt => {
-      if (!opt) { S.preview(null); return; }
-      if (opt === "1") {
-        const fn = n => 2 * n * n - 1;
-        S.preview({ fn, label: "2n² − 1", checkLabel: "2n² − 1 ≤ 2n² − 2?", okFn: n => fn(n) <= 2 * n * n - 2 });
-      } else {
-        const fn = () => 0;
-        S.preview({ fn, label: "2n² − 2n² = 0", checkLabel: "0 ≤ 2n² − 2?", okFn: n => 0 <= 2 * n * n - 2 });
-      }
-    }
-  );
-  await S.addLine({
-    text: "≥ 2n² − n²",
-    tag: "from n = ?",
-    curveFn: n => n * n,
-    curveLabel: "2n² − n²",
-    checkLabel: "2n² − n² ≤ 2n² − 2?",
-    holdCheck: true
-  });
-  feedback(r, "Subtracting n² lowers the line, but only when n² is at least 2.");
-
-  r = await ask(
-    "From which n on is n² at least 2?",
-    "n = 2",
-    [
-      ["n = 1", "At n = 1, n² is 1, and that is less than 2."],
-      ["n = 4", "True at 4, but it starts earlier."]
-    ]
-  );
-  await S.revealCheck({
-    tagIndex: 2,
-    tag: "from n = 2",
-    checkLabel: "2n² − n² ≤ 2n² − 2?",
-    okFn: n => 2 * n * n - n * n <= 2 * n * n - 2,
-    showZone: true
-  });
-  await S.addLine({
-    text: "= n²",
-    tag: "",
-    curveFn: n => n * n,
-    curveLabel: "minimum fare n²"
-  });
-  feedback(r, "Minimum fare n², from n₀ = 2.");
-
-  task("Watch: step 2’s price limit and this minimum fare together.", "calm");
-  await S.thetaBand({
-    capFn: n => 14 * n * n,
-    capLabel: "price limit 14n²",
-    minFn: n => n * n,
-    minLabel: "minimum fare n²",
-    n0: 2,
-    checkLabel: "n² ≤ fare ≤ 14n²?",
-    okFn: n => n * n <= T1(n) && T1(n) <= 14 * n * n
-  });
-  finish("The fare is pinned between n² and 14n², so T(n) = Θ(n²), said “theta”.");
-}
-
-async function stepNoCap() {
-  rule("No limit exists: assume one, reach something impossible.", iconNeq());
-  S.init({
-    mode: "root",
-    hasSlip: true,
-    fareHeader: "T(n) = 5n + 2",
-    fareFn: T4,
-    xMax: 120,
-    yMax: 620
-  });
-  feedback("plain", "New fare 5n + 2. Now the price limit is c · √n.");
-  const g = await guess("Is there a c big enough to make this price limit hold?", ["Yes, if c is big enough", "No, every limit breaks"]);
-  feedback("plain", `Your guess: ${lower(g)}.`);
-  const s = slider({ label: "c", values: [10, 20, 30, 40, 50], start: 10, onMove: c => S.root(c) });
-  task("Raise c to 50. Watch where the fare breaks through.");
-  await s.reach(50);
-  const brk10 = firstOverRoot(10);
-  const brk50 = firstOverRoot(50);
-  feedback("plain", `Every limit broke. c = 50 lasted until n = ${brk50}. ${g.startsWith("No") ? "Your guess fits so far." : "So far no c has held."}`);
-  let r = await ask(
-    "What does a bigger c change?",
-    "The break comes later",
-    [
-      ["The break never comes", `c = 50 lasts longest, but the fare is still over it from n = ${brk50}.`],
-      ["The break comes earlier", `Look at the list: c = 10 breaks at n = ${brk10}, c = 50 at n = ${brk50}.`]
-    ]
-  );
-  if (r === "how") { s.set(10); await pause(1100); s.set(50); }
-  feedback(r, "Twice the c lasts about 4 times as long, but still breaks.");
+  S.say(talk("From c = 12 on, it holds from n = 1. A smaller c <b>starts later, or never.</b>", R));
+  const first = await ask(S, {task:"Compare c = 3 and c = 12. What does a bigger c change?",
+    opts:[{t:"The start comes later", why:"drag to c = 3: there it holds only from n = 12. At c = 12 it starts at n = 1."}, {t:"The start comes earlier", ok:true}, {t:"The price changes", why:"the price line never moves. Only the limit moves."}],
+    right:"A bigger c lifts the limit above the price sooner."});
   s.remove();
-  freeHeight();
-
-  task("Watch: could c = 1,000,000 hold? A picture can't check that, so we prove it.", "calm");
-  await S.addLine({ text: "5n + 2 ≤ c · √n", tag: "we assume: for every n ≥ n₀", shortTag: "we assume" });
-  await pause(900);
-  await S.addLine({ text: "5n ≤ c · √n", tag: "left side made smaller", shortTag: "smaller left" });
-  feedback("plain", "Dropping + 2 makes the left side smaller, so it is still true.");
-
-  r = await ask(
-    "Now divide both sides by √n. What is left?",
-    "5 · √n ≤ c",
-    [
-      ["5 ≤ c", "n ÷ √n is √n, not 1."],
-      ["5n ≤ c", "The left side must be divided by √n too."]
-    ]
-  );
-  await S.addLine({ text: "5 · √n ≤ c", tag: "divided by √n" });
-  await pause(600);
-  await S.addLine({ text: "n ≤ (c/5)²", tag: "divided by 5, squared", shortTag: "÷ 5, squared" });
-  feedback(r, `So n ≤ (c/5)². For c = 50 that is ${(50 / 5) ** 2}: right where it broke.`);
-
-  r = await ask(
-    "The price limit must hold for every n from n₀ on. Can every such n be at most (c/5)²?",
-    "No: n grows past any fixed number",
-    [
-      ["Yes, with a bigger c", "A bigger c gives a bigger (c/5)², but it is still one fixed number. n gets past it."],
-      ["Yes, with a later start n₀", "A later start only uses bigger n, and that makes it worse."],
-      ["No, because of the + 2", "Line 2 already dropped the + 2, and the proof went on. Look at what n can do."]
-    ]
-  );
-  await S.impossible();
-  feedback(r, "(c/5)² is one fixed number, and n keeps growing past it.");
-  finish("n grows past (c/5)², so that is impossible. No price limit c · √n exists: 5n + 2 is not O(√n).");
+  await watch(S, "c = 3, then c = 12.");
+  P.limit(3, sq(3)); await pause(S, first ? 1500 : 2200);
+  P.limit(12, sq(12)); await pause(S, 1200);
+  S.say(talk("The boxes stop at 16. Only a <b>proof</b> covers every n.", L, {side:"l"}), sign("A pair: c and n₀", "Bigger c, earlier start.", .75, "r"));
+  S.finish();
 }
 
-async function stepYourself() {
-  rule("Proving a limit: each move may only raise the line.", iconUp());
-  S.init({
-    mode: "proofCap",
-    hasSlip: true,
-    fareHeader: "T(n) = 4n² + 3n",
-    fareFn: T5,
-    yMax: 1000,
-    checkLabel: "Fare ≤ …?"
-  });
-  blanks("T(n) ≤", [null, "price limit", true], "from n =", [null, "start"]);
-  feedback("plain", "");
-  task("Watch: the first line is the fare itself.", "calm");
-  await S.addLine({ text: "T(n) = 4n² + 3n", tag: "" });
-
-  let r = await ask(
-    "Move 1: what do we do with 3n?",
-    "Replace it by 3n²",
-    [
-      ["Drop it", "Without + 3n the line goes down. ✕ at every n."],
-      ["Replace it by 3", "At n = 2, 3n is already 6, so 3 is too low. ✕ from n = 2."]
-    ],
-    "",
-    opt => {
-      if (!opt) { S.preview(null); return; }
-      if (opt === "Drop it") {
-        const fn = n => 4 * n * n;
-        S.preview({ fn, label: "4n²", checkLabel: "Fare ≤ 4n²?", okFn: n => T5(n) <= fn(n) });
-      } else {
-        const fn = n => 4 * n * n + 3;
-        S.preview({ fn, label: "4n² + 3", checkLabel: "Fare ≤ 4n² + 3?", okFn: n => T5(n) <= fn(n) });
-      }
-    }
-  );
-  await S.addLine({
-    text: "≤ 4n² + 3n²",
-    tag: "from n = ?",
-    curveFn: n => 7 * n * n,
-    curveLabel: "4n² + 3n²",
-    checkLabel: "3n ≤ 3n²?",
-    holdCheck: true
-  });
-  feedback(r, "3n² ≥ 3n, so the line went up.");
-
-  r = await ask(
-    "First blank: add up. Which price limit is it?",
-    "7n²",
-    [
-      ["4n²", "The 3n² must be added too."],
-      ["12n²", "Add 4 and 3. Nothing is multiplied."]
-    ]
-  );
-  await S.addLine({
-    text: "= 7n²",
-    tag: "",
-    curveFn: n => 7 * n * n,
-    curveLabel: "price limit 7n²"
-  });
-  blanks("T(n) ≤", ["7n²", "price limit"], "from n =", [null, "start", true]);
-  feedback(r, "4n² + 3n² = 7n².");
-
-  r = await ask(
-    "Second blank: from which n on is 3n ≤ 3n²?",
-    "n = 1",
-    [
-      ["n = 2", "True at 2, but it starts earlier."],
-      ["n = 3", "True at 3, but it starts earlier."]
-    ]
-  );
-  await S.revealCheck({
-    tagIndex: 1,
-    tag: "from n = 1",
-    checkLabel: "3n ≤ 3n²?",
-    okFn: n => 3 * n <= 3 * n * n
-  });
-  blanks("T(n) ≤", ["7n²", "price limit"], "from n =", ["1", "start"]);
-  feedback(r, "At n = 1 both are 3. After that 3n² pulls ahead.");
-  await pause(700);
-  await S.revealCheck({
-    checkLabel: "Fare ≤ 7n²?",
-    okFn: n => T5(n) <= 7 * n * n
-  });
-  finish("T(n) ≤ 7n² from n = 1, so T(n) = O(n²).");
-  card("In Java",
-    para("This meter ticks exactly 4n² + 3n times for a trip of n stops, so it is O(n²):"),
-    h("pre", "", `int ticks(int n) {
-  int t = 0;
-  for (int i = 0; i < 2 * n; i++)
-    for (int j = 0; j < 2 * n; j++)
-      t++;      // 4n² ticks
-  for (int k = 0; k < n; k++)
-    t += 3;     // 3n ticks
-  return t;     // 4n² + 3n
-}`));
+/* ==================================================================
+   STEP 2: from T(n) to 14n², each move only raises the line
+   ================================================================== */
+async function stepLimit(S){
+  const P = proof(S, {T:T1, name:"2n² + 12n − 2", head:"T(n) ≤ ?", check:{label:"T(n) ≤ …?"}});
+  await watch(S, "the first line is the price itself.");
+  await pause(S, 1500);
+  await P.line("T(n) = 2n² + 12n − 2", "");
+  let first = await ask(S, {task:"Move 1: which change raises the line?",
+    opts:[{t:"Drop + 12n", why:"that takes away 12n, so the line goes down.", pre(){ P.wrong(n => 2 * n * n - 2, "2n² − 2", "T(n) ≤ 2n² − 2?", n => T1(n) <= 2 * n * n - 2); }},
+      {t:"Drop 2n²", why:"that takes away the biggest part. The line falls far below.", pre(){ P.wrong(n => 12 * n - 2, "12n − 2", "T(n) ≤ 12n − 2?", n => T1(n) <= 12 * n - 2); }},
+      {t:"Drop − 2", ok:true}],
+    right:"No more − 2, so the line goes up by 2 at every n."});
+  await P.line("≤ 2n² + 12n", "from n = 1", {curve:{f:n => 2 * n * n + 12 * n, name:"2n² + 12n"}, check:{label:"T(n) ≤ 2n² + 12n?", ok:n => T1(n) <= 2 * n * n + 12 * n}});
+  if (!first) await pause(S, 1500);
+  first = await ask(S, {task:"Move 2: which replacement for 12n raises the line at every n from 1 on?",
+    opts:[{t:"12n²", ok:true},
+      {t:"12", why:"at n = 2, 12n is already 24, so 12 is lower.", pre(){ P.wrong(n => 2 * n * n + 12, "2n² + 12", "2n² + 12n ≤ 2n² + 12?", n => 12 * n <= 12); }},
+      {t:"6n²", why:"at n = 1, 6n² is only 6, but 12n is 12.", pre(){ P.wrong(n => 8 * n * n, "2n² + 6n²", "2n² + 12n ≤ 2n² + 6n²?", n => 12 * n <= 6 * n * n); }}],
+    right:"12n² ≥ 12n for every n ≥ 1. (6n² works too, but only from n = 2.)"});
+  await P.line("≤ 2n² + 12n²", "from n = 1", {curve:{f:n => 14 * n * n, name:"2n² + 12n²"}, check:{label:"12n ≤ 12n²?", ok:n => 12 * n <= 12 * n * n}});
+  await pause(S, first ? 1500 : 2800);
+  S.say(talk("Both parts have the shape n² now, so add them: <b>2n² + 12n² = 14n².</b>", R));
+  await watch(S, "the last line.");
+  await pause(S, 1300);
+  P.st.head = "T(n) ≤ 14n²";
+  await P.line("= 14n²", "", {curve:{f:n => 14 * n * n, name:"limit 14n²"}, check:{label:"T(n) ≤ 14n²?", ok:n => T1(n) <= 14 * n * n}});
+  await pause(S, 1500);
+  S.say(talk("Limit 14n² from n₀ = 1, so <b>T(n) = O(n²).</b> c = 12 works too.", L, {side:"l"}), sign("Prove a limit", "Each move may only raise the line.", .75, "r"));
+  S.finish();
 }
 
-/* ---------- moving between steps ---------- */
-let current = 0;
-const done = new Set();
-function nav() {
-  $("back").disabled = current === 0;
-  $("next").hidden = current === STEPS.length - 1;
-  $("next").disabled = !done.has(current);
-  drawStamps();
+/* ==================================================================
+   STEP 3: from T(n) to n², each move only lowers the line. Then both limits together
+   ================================================================== */
+async function stepLowest(S){
+  const low = "var(--low)", P = proof(S, {T:T1, name:"2n² + 12n − 2", head:"T(n) ≥ ?", check:{label:"… ≤ T(n)?"}});
+  await watch(S, "the first line is the price itself.");
+  await pause(S, 2600);
+  await P.line("T(n) = 2n² + 12n − 2", "");
+  let first = await ask(S, {task:"Move 1: which change lowers the line?",
+    opts:[{t:"Drop − 2", why:"without − 2 the line goes up by 2.", pre(){ P.wrong(n => 2 * n * n + 12 * n, "2n² + 12n", "2n² + 12n ≤ T(n)?", n => 2 * n * n + 12 * n <= T1(n)); }},
+      {t:"Drop + 12n", ok:true},
+      {t:"Raise 12n to 12n²", why:"from n = 2 on, 12n² is bigger than 12n, so the line goes up.", pre(){ P.wrong(n => 14 * n * n - 2, "14n² − 2", "14n² − 2 ≤ T(n)?", n => 14 * n * n - 2 <= T1(n)); }}],
+    right:"No more + 12n, so the line goes down."});
+  await P.line("≥ 2n² − 2", "from n = 1", {curve:{f:n => 2 * n * n - 2, name:"2n² − 2", c:low}, check:{label:"2n² − 2 ≤ T(n)?", ok:n => 2 * n * n - 2 <= T1(n)}});
+  if (!first) await pause(S, 1500);
+  first = await ask(S, {task:"We want only n² in the end. What can we subtract instead of 2?",
+    opts:[{t:"1", why:"subtracting 1 instead of 2 raises the line.", pre(){ P.wrong(n => 2 * n * n - 1, "2n² − 1", "2n² − 1 ≤ 2n² − 2?", () => false); }},
+      {t:"2n²", why:"that is allowed: the line goes down. But 2n² − 2n² = 0, and a lowest price of 0 tells us nothing.", pre(){ P.wrong(() => 0, "0", "0 ≤ 2n² − 2?", n => 0 <= 2 * n * n - 2); }},
+      {t:"n²", ok:true}],
+    right:"Subtracting n² lowers the line, but only when n² is at least 2."});
+  await P.line("≥ 2n² − n²", "from n = ?", {curve:{f:n => n * n, name:"2n² − n²", c:low}, check:{label:"2n² − n² ≤ 2n² − 2?"}, wait:true});
+  if (!first) await pause(S, 1500);
+  first = await ask(S, {task:"From which n on is n² at least 2?",
+    opts:[{t:"n = 2", ok:true}, {t:"n = 1", why:"at n = 1, n² is 1, and that is less than 2."}, {t:"n = 4", why:"true at 4, but it starts earlier."}],
+    right:"2² = 4 is at least 2. 1² = 1 is not."});
+  await P.check({label:"2n² − n² ≤ 2n² − 2?", ok:n => n * n >= 2}, {tag:[2, "from n = 2"], zone:true});
+  P.st.head = "T(n) ≥ n²";
+  await P.line("= n²", "");
+  P.set({curve:{f:n => n * n, name:"lowest n²", c:low}});
+  S.say(talk("Lowest price n², from <b>n₀ = 2.</b> Now add the limit from step 2.", R));
+  await watch(S, "both limits together.");
+  await pause(S, first ? 1600 : 2600);
+  await P.band();
+  await pause(S, 2200);
+  S.say(talk("I’m between n² and 14n²: <b>T(n) = Θ(n²).</b> Say “theta”.", L, {side:"l"}), sign("Prove a lowest price", "Each move may only lower the line.", .75, "r"));
+  S.finish();
 }
-function finish(text) {
-  done.add(current);
-  if ($("feedback").className === "good") feedback("plain", "");
-  freeHeight();
-  task(text + (current === STEPS.length - 1 ? "\nAll steps done." : "\nStep done: press Next."), "end");
-  nav();
-  $("next").classList.add("ready");
-}
-function start(i, focus) {
-  current = i;
-  run++;
-  freeHeight();
-  $("where").textContent = PLACE;
-  $("title").textContent = STEPS[i].title;
-  $("card").hidden = true;
-  $("extra").replaceChildren();
-  $("legend").replaceChildren();
-  big("");
-  $("host").replaceChildren();
-  $("answers").replaceChildren();
-  $("next").classList.remove("ready");
-  nav();
-  feedback("plain", "");
-  task("");
-  S.clear();
-  STEPS[i].go();
-  if (focus) {
-    $("title").focus({ preventScroll: true });
-    $("app").scrollIntoView({ block: "start" });
-  }
-}
-$("back").addEventListener("click", () => start(current - 1, true));
-$("next").addEventListener("click", () => start(current + 1, true));
-$("restart").addEventListener("click", () => start(current, true));
 
-let lastW = 0, lastLow = null;
-function relayout() {
-  const w = $("host").clientWidth;
-  const low = innerHeight < 620;
-  if (w === lastW && low === lastLow) return;
-  lastW = w; lastLow = low;
-  freeHeight(); keepHeight();
-  S.redraw(true);
+/* ==================================================================
+   STEP 4: no limit c · √n exists
+   ================================================================== */
+async function stepNone(S){
+  const P = proof(S, {T:T4, name:"5n + 2", head:"T(n) = 5n + 2", root:true, ymax:620});
+  const g = await new Promise(ok => { S.task("Is there a c big enough to make this limit hold?"); S.answers(["Yes, if c is big enough", "No, every limit breaks"].map(t => ({t, on(){ S.answers([]); ok(t); }})), false, "two"); });
+  S.say(talk("Your guess: " + (g.startsWith("No") ? "no, every limit breaks." : "yes, if c is big enough."), R));
+  P.root(10);
+  const s = slider(S, {label:"c", values:ROOTS, start:10, show:c => "c = " + c, move:P.root});
+  S.task("Raise c to 50. Watch where the price breaks through.", "do");
+  await s.reach(50);
+  s.remove();
+  S.say(talk("Every limit broke. c = 50 lasted until n = " + breaks(50) + ". " + (g.startsWith("No") ? "Your guess fits so far." : "So far no c has held."), R));
+  await watch(S, "the list of limits.");
+  await pause(S, 3400);
+  S.say(talk("Twice the c lasts about 4 times as long, but <b>it still breaks.</b>", R));
+  await pause(S, 4600);
+  S.say(talk("Could c = 1,000,000 hold? A picture can’t check that. So <b>we assume it holds,</b> and see what follows.", R));
+  await watch(S, "the proof on the receipt.");
+  await pause(S, 3800);
+  await P.line("5n + 2 ≤ c · √n", "we assume");
+  await pause(S, 1200);
+  S.say(talk("Dropping + 2 makes the left side smaller, so it is still true.", R));
+  await P.line("5n ≤ c · √n", "smaller left");
+  await pause(S, 1500);
+  let first = await ask(S, {task:"Now divide both sides by √n. What is left?",
+    opts:[{t:"5 ≤ c", why:"n ÷ √n is √n, not 1."}, {t:"5 · √n ≤ c", ok:true}, {t:"5n ≤ c", why:"the left side must be divided by √n too."}],
+    right:"n ÷ √n = √n."});
+  await P.line("5 · √n ≤ c", "divided by √n");
+  await pause(S, 900);
+  await P.line("n ≤ (c/5)²", "÷ 5, squared");
+  S.say(talk("So n ≤ (c/5)². For c = 50 that is " + (50 / 5) ** 2 + ": right where it broke.", R));
+  await watch(S, "the last line.");
+  await pause(S, first ? 3400 : 4400);
+  S.say(talk("But the limit must hold for <b>every n</b> from n₀ on.", R));
+  first = await ask(S, {task:"Can every such n be at most (c/5)²?", cols:"two",
+    opts:[{t:"Yes, with a bigger c", why:"a bigger c gives a bigger (c/5)², but it is still one fixed number. n gets past it."}, {t:"No: n grows past any fixed number", ok:true}, {t:"Yes, with a later start n₀", why:"a later start only uses bigger n, and that makes it worse."}, {t:"No, because of the + 2", why:"line 2 already dropped the + 2, and the proof went on. Look at what n can do."}],
+    right:"(c/5)² is one fixed number, and n keeps growing past it."});
+  P.set({impossible:true});
+  await pause(S, first ? 2200 : 4000);
+  S.say(talk("No limit c · √n exists: <b>5n + 2 is not O(√n).</b>", L, {side:"l"}), sign("No limit?", "Assume one. Reach something impossible.", .75, "r"));
+  S.finish();
 }
-start(0);
-if ("ResizeObserver" in window) new ResizeObserver(() => requestAnimationFrame(relayout)).observe($("host"));
-addEventListener("resize", relayout);
+
+/* ==================================================================
+   STEP 5: a new price, the whole proof alone
+   ================================================================== */
+async function stepYourself(S){
+  const P = proof(S, {left:"newdriver", T:T5, name:"4n² + 3n", blanks:["", ""], check:{label:"T(n) ≤ …?"}});
+  await P.line("T(n) = 4n² + 3n", "");
+  let first = await ask(S, {task:"Move 1: what do we do with 3n?",
+    opts:[{t:"Drop it", why:"without + 3n the line goes down.", pre(){ P.wrong(n => 4 * n * n, "4n²", "T(n) ≤ 4n²?", n => T5(n) <= 4 * n * n); }},
+      {t:"Replace it by 3n²", ok:true},
+      {t:"Replace it by 3", why:"at n = 2, 3n is already 6, so 3 is too low.", pre(){ P.wrong(n => 4 * n * n + 3, "4n² + 3", "T(n) ≤ 4n² + 3?", n => T5(n) <= 4 * n * n + 3); }}],
+    right:"3n² ≥ 3n, so the line goes up."});
+  await P.line("≤ 4n² + 3n²", "from n = ?", {curve:{f:n => 7 * n * n, name:"4n² + 3n²"}, check:{label:"3n ≤ 3n²?"}, wait:true});
+  if (!first) await pause(S, 1500);
+  first = await ask(S, {task:"First blank: add up. Which limit is it?",
+    opts:[{t:"4n²", why:"the 3n² must be added too."}, {t:"12n²", why:"add 4 and 3. Nothing is multiplied."}, {t:"7n²", ok:true}],
+    right:"4n² + 3n² = 7n²."});
+  P.st.blanks = ["7n²", ""];
+  await P.line("= 7n²", "", {curve:{f:n => 7 * n * n, name:"limit 7n²"}});
+  if (!first) await pause(S, 1500);
+  first = await ask(S, {task:"Second blank: from which n on is 3n ≤ 3n²?",
+    opts:[{t:"n = 1", ok:true}, {t:"n = 2", why:"true at 2, but it starts earlier."}, {t:"n = 3", why:"true at 3, but it starts earlier."}],
+    right:"At n = 1 both are 3. After that 3n² pulls ahead."});
+  P.st.blanks = ["7n²", "1"];
+  await watch(S, "the check for every n on the board.");
+  await P.check({label:"3n ≤ 3n²?", ok:n => 3 * n <= 3 * n * n}, {tag:[1, "from n = 1"]});
+  await pause(S, first ? 1200 : 2600);
+  await P.check({label:"T(n) ≤ 7n²?", ok:n => T5(n) <= 7 * n * n});
+  await pause(S, 1000);
+  S.say(talk("T(n) ≤ 7n² from n = 1, so <b>T(n) = O(n²).</b>", L, {side:"l"}), sign("Job done!", "You found c = 7 and n₀ = 1.", .75, "r"));
+  S.strip.after(h("ul", "recap", glue("<li class='menu'>How to prove it</li><li><b>A limit, O:</b> each move may only raise the line.</li><li><b>A lowest price, Ω:</b> each move may only lower it.</li><li><b>Both, Θ:</b> prove the two with the same shape.</li><li><b>No limit?</b> Assume one, and reach something impossible.</li>")));
+  S.finish();
+}
+
+const SCREENS = [
+  {step:"1 of 5", title:"Pick a price limit", bar:"#25272C", build:stepPick, voice:R, next:"the first proof",
+   java:"<pre>// where does the limit 3n² start?\nint n = 1;\nwhile (2*n*n + 12*n - 2 &gt; 3*n*n)\n  n++;\nSystem.out.println(n);   // 12</pre><p>With 12 instead of 3, it prints 1.</p>",
+   first:[talk("The price after n stops is 2n² + 12n − 2. The limit is <b>c · n².</b> You choose c.", R)],
+   tall:[[talk("drag to c = 3: there it holds only from n = 12. At c = 12 it starts at n = 1.", R, {kind:"bad"})], [talk("From c = 12 on, it holds from n = 1. A smaller c <b>starts later, or never.</b>", R)], [talk("The price after n stops is 2n² + 12n − 2. The limit is <b>c · n².</b> You choose c.", R)], [talk("The boxes stop at 16. Only a <b>proof</b> covers every n.", L, {side:"l"})], [sign("A pair: c and n₀", "Bigger c, earlier start.", .75, "r")]]},
+  {step:"2 of 5", title:"Prove the price limit", bar:"#1D4F91", build:stepLimit, voice:R, next:"a lowest price",
+   java:"<pre>boolean holds = true;\nfor (long n = 1; n &lt; 1_000_000; n++)\n  if (2*n*n + 12*n - 2 &gt; 14*n*n)\n    holds = false;</pre><p>holds stays true. But this is only a test: the proof covers every n.</p>",
+   first:[talk("Each move may only <b>raise the line.</b> Then the last line is a limit for the first one.", R)],
+   tall:[[talk("Each move may only <b>raise the line.</b> Then the last line is a limit for the first one.", R)], [talk("12n² ≥ 12n for every n ≥ 1. (6n² works too, but only from n = 2.)", R, {kind:"how"})], [talk("that takes away the biggest part. The line falls far below.", R, {kind:"bad"})], [talk("Both parts have the shape n² now, so add them: <b>2n² + 12n² = 14n².</b>", R)], [talk("Limit 14n² from n₀ = 1, so <b>T(n) = O(n²).</b> c = 12 works too.", L, {side:"l"})], [sign("Prove a limit", "Each move may only raise the line.", .75, "r")]]},
+  {step:"3 of 5", title:"Prove the lowest price", bar:"#1F6F88", build:stepLowest, voice:R, next:"a broken limit",
+   java:"<pre>for (long n = 2; n &lt; 1_000_000; n++) {\n  long t = 2*n*n + 12*n - 2;\n  if (t &lt; n*n || t &gt; 14*n*n)\n    System.out.println(\"Fails: \" + n);\n}</pre><p>It starts at n₀ = 2 and prints nothing.</p>",
+   first:[talk("Now a lowest price: from n₀ on, T(n) never goes below it. We write <b>Ω(n²)</b>, say “omega”. Each move may only <b>lower the line.</b>", R)],
+   tall:[[talk("Now a lowest price: from n₀ on, T(n) never goes below it. We write <b>Ω(n²)</b>, say “omega”. Each move may only <b>lower the line.</b>", R)], [talk("that is allowed: the line goes down. But 2n² − 2n² = 0, and a lowest price of 0 tells us nothing.", R, {kind:"bad"})], [talk("I’m between n² and 14n²: <b>T(n) = Θ(n²).</b> Say “theta”.", L, {side:"l"})], [sign("Prove a lowest price", "Each move may only lower the line.", .75, "r")]]},
+  {step:"4 of 5", title:"A limit that can’t exist", bar:"#8C2A24", build:stepNone, voice:R, next:"your own proof",
+   java:"<pre>int ticks(int n) {\n  int t = 0;\n  for (int i = 0; i &lt; 2 * n; i++)\n    for (int j = 0; j &lt; 2 * n; j++)\n      t++;     // 4n² ticks\n  for (int k = 0; k &lt; n; k++)\n    t += 3;    // 3n ticks\n  return t;    // 4n² + 3n\n}</pre><p>This is the next taxi’s meter, for a trip of n stops.</p>",
+   first:[talk("A new price: 5n + 2. Now the limit is <b>c · √n.</b>", R)],
+   tall:[[talk("Could c = 1,000,000 hold? A picture can’t check that. So <b>we assume it holds,</b> and see what follows.", R)], [talk("a bigger c gives a bigger (c/5)², but it is still one fixed number. n gets past it.", R, {kind:"bad"})], [talk("line 2 already dropped the + 2, and the proof went on. Look at what n can do.", R, {kind:"bad"})], [talk("Every limit broke. c = 50 lasted until n = 100. Your guess fits so far.", R)], [talk("No limit c · √n exists: <b>5n + 2 is not O(√n).</b>", L, {side:"l"})], [sign("No limit?", "Assume one. Reach something impossible.", .75, "r")]]},
+  {step:"5 of 5", title:"Prove one yourself", bar:"#25272C", build:stepYourself, voice:R,
+   first:[talk("The next taxi: <b>T(n) = 4n² + 3n.</b> Prove a limit and fill in the two blanks. Each move may only raise the line.", R)],
+   tall:[[talk("The next taxi: <b>T(n) = 4n² + 3n.</b> Prove a limit and fill in the two blanks. Each move may only raise the line.", R)], [talk("at n = 2, 3n is already 6, so 3 is too low.", R, {kind:"bad"})], [talk("At n = 1 both are 3. After that 3n² pulls ahead.", R, {kind:"how"})], [talk("T(n) ≤ 7n² from n = 1, so <b>T(n) = O(n²).</b>", L, {side:"l"})], [sign("Job done!", "You found c = 7 and n₀ = 1.", .75, "r")]]}
+];
+start();
 </script>
 </body>
 </html>
