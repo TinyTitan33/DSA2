@@ -424,8 +424,8 @@ function build(o){
     const help = async () => { over = true; talk(o.how, "how"); setE(base); fresh = []; canUndo(); await play(500); for (const s of o.fix()) if (!has(E, ...s)) await add(s); slots(); finish("how"); };
     undo.onclick = async () => { if (busy || !fresh.length || !alive(r)) return; V.sel = null; fresh.pop(); E.pop(); canUndo(); if (undo.hidden) panel.focus({preventScroll:true}); slots(); talk(o.back || "The last street is gone."); show(300); };
     const tap = async p => {
-      if (!V.sel){ V.sel = p; slots(); show(180); return; }
-      if (V.sel === p && !(o.loop && p === "Square")){ V.sel = null; slots(); show(180); return; }
+      if (!V.sel){ V.sel = p; slots(); show(180); if (wait.length) V.onTap(wait.shift()); return; }
+      if (V.sel === p && !(o.loop && p === "Square")){ V.sel = null; slots(); show(180); if (wait.length) V.onTap(wait.shift()); return; }
       const s = [V.sel, p]; V.sel = null; total++; busy = true;
       if (has(E, ...s) && !(o.swap && has(fresh, ...s))){ talk(`There is already a street from the ${s[0]} to the ${p}. ${o.again || "Try another one."}`); slots(); await play(250); }
       else {
