@@ -1379,7 +1379,8 @@ let size = "";
 const resize = () => { const k = stage.clientWidth + "/" + stage.clientHeight; if (k === size) return; size = k; V.keepH = V.mosttrue = V.mostfalse = 0; V.isTight = false; $("hall").innerHTML = wallpaper(stage.clientWidth, stage.clientHeight); if (V.scene) show(0); };
 if ("ResizeObserver" in window) new ResizeObserver(() => requestAnimationFrame(resize)).observe(stage);
 addEventListener("resize", resize);
-if (document.fonts) document.fonts.ready.then(() => { if (moving < 3) show(0); });
-$("hall").innerHTML = wallpaper(stage.clientWidth, stage.clientHeight); size = stage.clientWidth + "/" + stage.clientHeight; enter(0);
+$("hall").innerHTML = wallpaper(stage.clientWidth, stage.clientHeight); size = stage.clientWidth + "/" + stage.clientHeight;
+/* the fonts come first, so that nothing interrupts the first film */
+Promise.allSettled(document.fonts ? [...document.fonts].map(f => f.load()) : []).then(() => enter(0));
 </script>
 </body>
